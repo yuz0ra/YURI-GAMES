@@ -126,7 +126,7 @@ function renderAuth(user){
   $('setup').classList.add('hidden');$('profiles').classList.add('hidden');$('game').classList.add('hidden');$('roomAccess').classList.add('hidden');$('roomLobby').classList.add('hidden');
   authControls.classList.remove("hidden");
   authControls.innerHTML='<button class="btn secondary auth-btn" id="discordLogin" type="button">✦ Entrar con Discord ✦</button>';
-  document.getElementById("discordLogin").onclick=async()=>{const b=document.getElementById("discordLogin");b.disabled=true;b.textContent="Conectando…";const {error}=await supabaseClient.auth.signInWithOAuth({provider:"discord",options:{redirectTo:window.location.origin+window.location.pathname}});if(error){alert("No se pudo iniciar sesión con Discord: "+error.message);b.disabled=false;b.textContent="Entrar con Discord";}};
+  document.getElementById("discordLogin").addEventListener("click",async(event)=>{const b=event.currentTarget;b.disabled=true;b.textContent="Conectando con Discord…";try{if(!window.supabase||!supabaseClient?.auth)throw new Error("No se pudo cargar el servicio de inicio de sesión. Recargá la página.");const {data,error}=await supabaseClient.auth.signInWithOAuth({provider:"discord",options:{redirectTo:"https://yuz0ra.github.io/YURI-GAMES/",skipBrowserRedirect:false}});if(error)throw error;if(data?.url){window.location.assign(data.url);return;}throw new Error("Discord no devolvió el enlace de acceso. Probá recargar la página.");}catch(error){console.error("Error al iniciar sesión con Discord:",error);alert("No se pudo iniciar sesión con Discord: "+(error?.message||"Error desconocido"));b.disabled=false;b.textContent="✦ Entrar con Discord ✦";}});
   return;
  }
  const meta=currentUser.user_metadata||{};

@@ -68,7 +68,6 @@ const SUPABASE_PUBLISHABLE_KEY="sb_publishable_VkT7WXTOM96s48GDD1h26Q_mEaSrjlL";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const authControls=document.getElementById("authControls");
 authControls.classList.add("hidden");
-let currentUser=null;
 let currentUser=null, cloudStats=null, cloudReady=false;
 const statsKey='yuriImpostorStats';
 const pendingKey=id=>'yuriPendingStats_'+id;

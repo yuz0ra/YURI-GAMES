@@ -67,19 +67,22 @@ const SUPABASE_URL="https://wzedztbcjbonjetgpgjl.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_VkT7WXTOM96s48GDD1h26Q_mEaSrjlL";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const authControls=document.getElementById("authControls");
+authControls.classList.add("hidden");
 function renderAuth(user){
- if(!user){authControls.innerHTML='<button class="btn secondary auth-btn" id="discordLogin" type="button">Entrar con Discord</button>';
+ if(!user){
+  authControls.classList.remove("hidden");
+  authControls.innerHTML='<button class="btn secondary auth-btn" id="discordLogin" type="button">✦ Entrar con Discord ✦</button>';
   document.getElementById("discordLogin").onclick=async()=>{const b=document.getElementById("discordLogin");b.disabled=true;b.textContent="Conectando…";const {error}=await supabaseClient.auth.signInWithOAuth({provider:"discord",options:{redirectTo:window.location.origin+window.location.pathname}});if(error){alert("No se pudo iniciar sesión con Discord: "+error.message);b.disabled=false;b.textContent="Entrar con Discord";}};
   return;
  }
  const meta=user.user_metadata||{};
- const displayName=meta.global_name||meta.full_name||meta.name||meta.username||"Jugadora";
+ const displayName=meta.global_name||meta.full_name||meta.name||meta.username||user.email?.split("@")[0]||"Jugadora";
  const avatar=meta.avatar_url||meta.picture||"";
- authControls.innerHTML='<div class="auth-user">'+(avatar?'<img src="'+escapeHtml(avatar)+'" alt="">':'<span>✦</span>')+'<span>'+escapeHtml(displayName)+'</span><button class="btn secondary" id="discordLogout" type="button">Salir</button></div>';
- document.getElementById("discordLogout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error)alert("No se pudo cerrar sesión: "+error.message);};
+ authControls.innerHTML='<div class="auth-user">'+(avatar?'<img src="'+escapeHtml(avatar)+'" alt="Foto de Discord">':'<span>✦</span>')+'<span>'+escapeHtml(displayName)+'</span></div>';
+ authControls.classList.remove("hidden");
 }
-supabaseClient.auth.getSession().then(({data})=>renderAuth(data.session?.user||null));
 supabaseClient.auth.onAuthStateChange((_event,session)=>renderAuth(session?.user||null));
+supabaseClient.auth.getSession().then(({data,error})=>{if(error){renderAuth(null);return;}renderAuth(data.session?.user||null);});
 const words={
 'Yuri':[['Confesión','sentimientos'],['Primer beso','romance'],['Novias','compromiso'],['Cita','mariposas'],['Celos','corazón'],['Promesa','futuro']],
 'Personajes':[['Emperatriz','poder'],['Princesa','realeza'],['Villana','ambición'],['Bruja','hechizo'],['Caballera','honor']],

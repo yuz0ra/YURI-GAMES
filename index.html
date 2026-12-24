@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#160d2d"><title>YURI GAMES — Yuri Impostor</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap');
+:root{--night:#160d2d;--plum:#291747;--violet:#7146a5;--pink:#e7a4cb;--gold:#e5c477;--cream:#fff7ed;--muted:#c7b8d6}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--cream);font-family:'DM Sans',sans-serif;background:radial-gradient(ellipse at 50% -15%,#68418d 0,#2a1947 36%,#160d2d 75%);overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.16;background-image:radial-gradient(#f6d99a 1px,transparent 1px);background-size:42px 42px}
+header{display:flex;justify-content:space-between;align-items:center;padding:22px clamp(18px,5vw,70px);border-bottom:1px solid #ffffff20;position:relative}
+.brand{font-family:Cinzel,serif;letter-spacing:3px;color:var(--gold);font-size:18px}.brand span{color:var(--pink)}
+.header-tag{font-size:12px;letter-spacing:2px;color:var(--muted);text-transform:uppercase}
+main{width:min(960px,92vw);margin:48px auto 80px;position:relative}
+.hero{text-align:center;margin-bottom:34px}.crest{font-size:38px;color:var(--gold);text-shadow:0 0 24px #e5c47766}.eyebrow{font-size:11px;letter-spacing:4px;color:var(--pink);text-transform:uppercase;margin:12px 0}
+h1,h2,h3{font-family:Cinzel,serif;font-weight:600}h1{font-size:clamp(34px,6vw,58px);line-height:1.08;margin:10px 0;color:#fff2df;text-shadow:0 4px 30px #e7a4cb35}h1 em{font-style:normal;color:var(--pink)}.subtitle{color:var(--muted);max-width:570px;margin:12px auto;line-height:1.7}
+.panel{background:linear-gradient(145deg,#392451eF,#211437f2);border:1px solid #e5c47755;border-radius:22px;padding:clamp(20px,4vw,34px);box-shadow:0 24px 70px #08041166,inset 0 1px #ffffff18;position:relative}
+.panel:before{content:"✦";position:absolute;top:12px;right:18px;color:var(--gold);opacity:.7}
+h2{color:var(--gold);font-size:22px;margin:0 0 18px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.field{display:flex;flex-direction:column;gap:8px}.field label{font-size:13px;color:var(--muted)}input,select{width:100%;padding:13px 14px;border:1px solid #ffffff2b;border-radius:12px;background:#160d2d;color:white;font:inherit;outline:none}input:focus,select:focus{border-color:var(--gold)}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}.btn{border:0;border-radius:999px;padding:13px 22px;font:700 13px 'DM Sans';letter-spacing:.5px;cursor:pointer;transition:.2s}.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}.primary{color:#241331;background:linear-gradient(110deg,#f0d58c,#e7a4cb);box-shadow:0 8px 24px #e7a4cb30}.secondary{color:var(--cream);background:#ffffff12;border:1px solid #e5c47777}.wide{width:100%}
+.note{font-size:12px;color:var(--muted);line-height:1.6;margin-top:15px}.hidden{display:none!important}
+.player-list{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0}.player-chip{border:1px solid #e5c47766;background:#ffffff0c;padding:9px 13px;border-radius:999px;font-size:13px}
+.role-card{text-align:center;padding:28px 18px;border:1px solid #e7a4cb66;background:linear-gradient(145deg,#4a2b66,#241537);border-radius:18px;margin:18px 0}.role-word{font:700 clamp(26px,5vw,42px) Cinzel;color:var(--gold);margin:14px 0}.big-icon{font-size:34px}
+.status{color:var(--pink);font-size:12px;letter-spacing:2px;text-transform:uppercase}.clue-box{padding:15px;border-radius:13px;background:#160d2d88;border:1px solid #ffffff20;margin:12px 0}
+.vote-list{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.vote{padding:14px;border:1px solid #e5c47766;border-radius:12px;background:#ffffff0c;color:white;cursor:pointer;font:600 14px 'DM Sans'}.vote.selected{background:#e7a4cb33;border-color:var(--pink);color:#ffe1f2}
+footer{text-align:center;color:#927fa8;font-size:11px;letter-spacing:2px;margin-top:34px}
+@media(max-width:600px){main{margin-top:30px}.grid,.vote-list{grid-template-columns:1fr}header{padding:18px}.header-tag{font-size:9px}}
+</style></head>
+<body>
+<header><div class="brand">YURI <span>✦</span> GAMES</div><div class="header-tag">Un reino de juegos GL</div></header>
+<main>
+<section class="hero"><div class="crest">♕</div><div class="eyebrow">Un juego de misterio y alianzas</div><h1>YURI <em>IMPOSTOR</em></h1><p class="subtitle">Entre amigas, secretos y sospechas… descubrí quién oculta la verdad. ¿Podrás encontrar a la impostora?</p></section>
+<section id="setup" class="panel"><h2>✧ Preparar partida</h2><div class="grid">
+<div class="field"><label for="count">Cantidad de jugadoras (3–12)</label><input id="count" type="number" min="3" max="12" value="4"></div>
+<div class="field"><label for="impostors">Cantidad de impostoras</label><select id="impostors"><option>1</option><option>2</option><option>3</option></select></div>
+<div class="field"><label for="category">Categoría</label><select id="category"><option value="Yuri">Yuri / GL</option><option value="Personajes">Personajes</option><option value="Anime">Anime</option><option value="Videojuegos">Videojuegos</option><option value="Fantasía">Fantasía</option></select></div>
+<div class="field"><label for="difficulty">Dificultad de la pista secreta</label><select id="difficulty"><option value="Fácil">Fácil</option><option value="Normal" selected>Normal</option><option value="Difícil">Difícil</option></select></div>
+</div><div class="field" style="margin-top:16px"><label>Nombres de las jugadoras (separados por coma)</label><input id="names" value="Alicia, Beatriz, Celeste, Diana" placeholder="Ej.: Alicia, Beatriz, Celeste"></div>
+<div class="actions"><button class="btn primary wide" id="start">Comenzar partida ✦</button></div><p class="note">Esta versión funciona en un solo dispositivo: pasen la pantalla para que cada jugadora vea su rol en secreto. Las salas online llegarán en una etapa posterior.</p></section>
+<section id="game" class="panel hidden" aria-live="polite"><div class="status" id="phase"></div><h2 id="heading"></h2><div id="content"></div><div class="actions" id="gameActions"></div></section>
+<footer>✦ HECHO PARA LAS AMANTES DEL YURI ✦</footer></main>
+<script>
+const words={
+'Yuri':[['Confesión','sentimientos'],['Primer beso','romance'],['Novias','compromiso'],['Cita','mariposas'],['Celos','corazón'],['Promesa','futuro']],
+'Personajes':[['Emperatriz','poder'],['Princesa','realeza'],['Villana','ambición'],['Bruja','hechizo'],['Caballera','honor']],
+'Anime':[['Manga','viñetas'],['Opening','música'],['Protagonista','historia'],['Cosplay','disfraz']],
+'Videojuegos':[['Visual novel','decisiones'],['RPG','aventura'],['Otome','romance'],['Ruta secreta','elección']],
+'Fantasía':[['Vampira','noche'],['Dragón','fuego'],['Hechizo','magia'],['Reino','castillo']]
+};
+const $=id=>document.getElementById(id);let players=[],secret='',hint='',impostors=[],index=0,votes={},selected=-1,stage='';let clues=[];
+function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
+function show(phase,title,html,buttons){$('phase').textContent=phase;$('heading').textContent=title;$('content').innerHTML=html;$('gameActions').innerHTML='';buttons.forEach(([label,fn,cls='primary'])=>{let b=document.createElement('button');b.className='btn '+cls;b.textContent=label;b.onclick=fn;$('gameActions').append(b)});$('setup').classList.add('hidden');$('game').classList.remove('hidden')}
+function start(){let n=Math.max(3,Math.min(12,Number($('count').value)||3));let names=$('names').value.split(',').map(x=>x.trim()).filter(Boolean);while(names.length<n)names.push('Jugadora '+(names.length+1));players=names.slice(0,n);let imp=Math.max(1,Math.min(n-1,Number($('impostors').value)||1));let pair=shuffle(words[$('category').value])[0];secret=pair[0];hint=pair[1];impostors=shuffle(players).slice(0,imp);index=0;clues=[];votes={};deal()}
+function deal(){let p=players[index],is=impostors.includes(p);let d=$('difficulty').value;let clue=hint;if(d==='Fácil')clue=hint; if(d==='Difícil')clue=({sentimientos:'latido',poder:'trono',romance:'destino',compromiso:'alianza',mariposas:'espera',corazón:'silencio',futuro:'eternidad',ambición:'deseo',hechizo:'misterio',honor:'juramento',viñetas:'papel',música:'sonido',historia:'relato',disfraz:'identidad',decisiones:'camino',aventura:'riesgo',elección:'opción',noche:'sombra',fuego:'calor',magia:'energía',castillo:'murallas'})[hint]||hint;
+show('REPARTO SECRETO','Solo para '+p,'<div class="role-card"><div class="big-icon">🔒</div><p>No dejes que nadie más mire la pantalla.</p><button class="btn secondary" id="reveal">Mantener pulsado / tocar para revelar</button><div id="secret" class="hidden"><div class="role-word">'+(is?'SOS LA IMPOSTORA':'TU PALABRA ES')+'</div><div style="font-size:20px;color:#fff">'+(is?'Pista secreta: '+clue:secret)+'</div><p class="note">'+(is?'Disimulá y mezclate con las demás.':'Da pistas sin revelar la palabra.')+'</p></div></div>',[['Siguiente jugadora',()=>{index++;if(index<players.length)deal();else clueRound()}]]);
+$('gameActions').classList.add('hidden');let r=$('reveal');r.onpointerdown=()=>{$('secret').classList.remove('hidden')};r.onpointerup=()=>{};r.onpointerleave=()=>{};
+}
+function clueRound(){let html='<p class="note">Por turnos, cada una escribe una sola palabra relacionada. No revelen la palabra secreta.</p><div class="player-list">'+players.map(p=>'<span class="player-chip">'+p+'</span>').join('')+'</div><div class="field"><label>Escribí la pista de cada jugadora en orden</label><input id="clueInput" placeholder="Una palabra…"></div>';show('RONDA DE PISTAS','¿Qué pista das?',html,[['Guardar pista',()=>{let v=$('clueInput').value.trim();if(!v)return alert('Escribí una pista.');clues.push(players[clues.length]+': '+v);if(clues.length<players.length){$('clueInput').value='';$('heading').textContent='Turno de '+players[clues.length]}else debate()}]]);$('heading').textContent='Turno de '+players[0]}
+function debate(){show('DEBATE','¿Quién parece sospechosa?','<p>Hablen entre ustedes y comparen las pistas. Cuando estén listas, pasen a la votación.</p><div class="clue-box">'+clues.map(x=>'<p>'+escapeHtml(x)+'</p>').join('')+'</div>',[['Ir a votar',vote]])}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function vote(){votes={};selected=-1;let voter=0;function next(){if(voter>=players.length){result();return}renderVote()}function renderVote(){let choices=players.filter(p=>p!==players[voter]);show('VOTACIÓN SECRETA','Vota: '+players[voter],'<p>Elegí a quién acusás. El voto queda registrado en este dispositivo.</p><div class="vote-list">'+choices.map(p=>'<button class="vote" data-name="'+p.replace(/"/g,'&quot;')+'">'+escapeHtml(p)+'</button>').join('')+'</div>',[['Confirmar voto',()=>{if(!selected)return alert('Elegí un nombre.');votes[players[voter]]=selected;voter++;selected=-1;next()}]]);document.querySelectorAll('.vote').forEach(b=>b.onclick=()=>{selected=b.dataset.name;document.querySelectorAll('.vote').forEach(x=>x.classList.toggle('selected',x===b))})}next()}
+function result(){let tally={};Object.values(votes).forEach(p=>tally[p]=(tally[p]||0)+1);let max=Math.max(...Object.values(tally));let top=Object.keys(tally).filter(p=>tally[p]===max);let caught=top.length===1&&impostors.includes(top[0]);let win=caught?'¡Ganaron las demás jugadoras!':'¡La impostora sobrevivió!';show('RESULTADO','Se revelan los secretos','<div class="role-card"><div class="big-icon">👑</div><h2>'+win+'</h2><p>La palabra era:</p><div class="role-word">'+escapeHtml(secret)+'</div><p>Impostora(s): <strong>'+impostors.map(escapeHtml).join(', ')+'</strong></p><p>Votación: '+Object.entries(tally).map(([p,n])=>escapeHtml(p)+' ('+n+')').join(' · ')+'</p></div>',[['Jugar otra vez',()=>{$('game').classList.add('hidden');$('setup').classList.remove('hidden')}],['Volver al inicio',()=>location.reload(),'secondary']])}
+$('start').onclick=start;
+</script></body></html>

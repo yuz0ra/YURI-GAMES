@@ -47,10 +47,10 @@ const words={
 'Videojuegos':[['Visual novel','decisiones'],['RPG','aventura'],['Otome','romance'],['Ruta secreta','elección']],
 'Fantasía':[['Vampira','noche'],['Dragón','fuego'],['Hechizo','magia'],['Reino','castillo']]
 };
-const $=id=>document.getElementById(id);let players=[],secret='',hint='',impostors=[],index=0,votes={},selected=-1,stage='';let clues=[];
+const $=id=>document.getElementById(id);let players=[],secret='',hint='',impostors=[],index=0,votes={},selected=-1,stage='';let clues=[],tieSurvived=false;
 function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
 function show(phase,title,html,buttons){$('phase').textContent=phase;$('heading').textContent=title;$('content').innerHTML=html;$('gameActions').innerHTML='';buttons.forEach(([label,fn,cls='primary'])=>{let b=document.createElement('button');b.className='btn '+cls;b.textContent=label;b.onclick=fn;$('gameActions').append(b)});$('setup').classList.add('hidden');$('game').classList.remove('hidden')}
-function start(){let n=Math.max(3,Math.min(12,Number($('count').value)||3));let names=$('names').value.split(',').map(x=>x.trim()).filter(Boolean);while(names.length<n)names.push('Jugadora '+(names.length+1));players=names.slice(0,n);let imp=Math.max(1,Math.min(n-1,Number($('impostors').value)||1));let pair=shuffle(words[$('category').value])[0];secret=pair[0];hint=pair[1];impostors=shuffle(players).slice(0,imp);index=0;clues=[];votes={};deal()}
+function start(){let n=Math.max(3,Math.min(12,Number($('count').value)||3));let names=$('names').value.split(',').map(x=>x.trim()).filter(Boolean);while(names.length<n)names.push('Jugadora '+(names.length+1));players=names.slice(0,n);let imp=Math.max(1,Math.min(n-1,Number($('impostors').value)||1));let pair=shuffle(words[$('category').value])[0];secret=pair[0];hint=pair[1];impostors=shuffle(players).slice(0,imp);index=0;clues=[];votes={};tieSurvived=false;deal()}
 function deal(){
 let p=players[index],is=impostors.includes(p),d=$('difficulty').value,clue=hint;
 if(d==='Difícil')clue=({sentimientos:'latido',poder:'trono',romance:'destino',compromiso:'alianza',mariposas:'espera',corazón:'silencio',futuro:'eternidad',ambición:'deseo',hechizo:'misterio',honor:'juramento',viñetas:'papel',música:'sonido',historia:'relato',disfraz:'identidad',decisiones:'camino',aventura:'riesgo',elección:'opción',noche:'sombra',fuego:'calor',magia:'energía',castillo:'murallas'})[hint]||hint;
@@ -74,15 +74,18 @@ refresh();
 function debate(){show('DEBATE','¿Quién parece sospechosa?','<p>Hablen entre ustedes y comparen las pistas. Cuando estén listas, pasen a la votación.</p><div class="clue-box">'+clues.map(x=>'<p>'+escapeHtml(x)+'</p>').join('')+'</div>',[['Ir a votar',vote]])}
 function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function vote(){
-votes={};let voter=0;
-function next(){if(voter>=players.length){result();return}renderVote()}
+let voter=0,round=1,eligible=players.slice();votes={};tieSurvived=false;
+function tally(){let t={};Object.values(votes).forEach(p=>t[p]=(t[p]||0)+1);return t}
+function topVotes(t){let m=Math.max(...Object.values(t));return Object.keys(t).filter(p=>t[p]===m)}
+function next(){if(voter>=players.length){let t=tally(),top=topVotes(t);if(top.length>1&&round===1){round=2;eligible=top;voter=0;votes={};renderVote();return}if(top.length>1&&round===2)tieSurvived=true;result();return}renderVote()}
 function renderVote(){
-let current=players[voter],choices=players.filter(p=>p!==current);
-show('VOTACIÓN SECRETA','Vota: '+current,'<p>Tocá directamente el nombre de la persona que querés votar. Tu voto será secreto.</p><div class="vote-list">'+choices.map(p=>'<button class="vote" data-name="'+p.replace(/"/g,'&quot;')+'">'+escapeHtml(p)+'</button>').join('')+'</div><p class="note">Al tocar un nombre, tu voto se registra y pasa el turno a la siguiente jugadora.</p>',[]);
+let current=players[voter],choices=eligible.filter(p=>p!==current);
+let intro=round===1?'Primera votación: tocá el nombre de quien sospechás.':'Desempate: solo podés elegir entre las jugadoras empatadas.';
+show(round===1?'VOTACIÓN SECRETA':'SEGUNDA VOTACIÓN','Vota: '+current,'<p>'+intro+'</p><div class="vote-list">'+choices.map(p=>'<button class="vote" data-name="'+p.replace(/"/g,'&quot;')+'">'+escapeHtml(p)+'</button>').join('')+'</div><p class="note">Al tocar un nombre, tu voto queda registrado en secreto y pasa el turno.</p>',[]);
 document.querySelectorAll('.vote').forEach(btn=>btn.onclick=()=>{votes[current]=btn.dataset.name;voter++;next()});
 }
 next()
 }
-function result(){let tally={};Object.values(votes).forEach(p=>tally[p]=(tally[p]||0)+1);let max=Math.max(...Object.values(tally));let top=Object.keys(tally).filter(p=>tally[p]===max);let caught=top.length===1&&impostors.includes(top[0]);let win=caught?'¡Ganaron las demás jugadoras!':'¡La impostora sobrevivió!';show('RESULTADO','Se revelan los secretos','<div class="role-card"><div class="big-icon">👑</div><h2>'+win+'</h2><p>La palabra era:</p><div class="role-word">'+escapeHtml(secret)+'</div><p>Impostora(s): <strong>'+impostors.map(escapeHtml).join(', ')+'</strong></p><p>Votación: '+Object.entries(tally).map(([p,n])=>escapeHtml(p)+' ('+n+')').join(' · ')+'</p></div>',[['Jugar otra vez',()=>{$('game').classList.add('hidden');$('setup').classList.remove('hidden')}],['Volver al inicio',()=>location.reload(),'secondary']])}
+function result(){let tally={};Object.values(votes).forEach(p=>tally[p]=(tally[p]||0)+1);let max=Math.max(...Object.values(tally));let top=Object.keys(tally).filter(p=>tally[p]===max);let caught=!tieSurvived&&top.length===1&&impostors.includes(top[0]);let win=caught?'¡Ganaron las demás jugadoras!':'¡La impostora sobrevivió!';let detail=tieSurvived?'<p><strong>Hubo empate en la segunda votación.</strong> La impostora sobrevive.</p>':'';show('RESULTADO','Se revelan los secretos','<div class="role-card"><div class="big-icon">👑</div><h2>'+win+'</h2>'+detail+'<p>La palabra era:</p><div class="role-word">'+escapeHtml(secret)+'</div><p>Impostora(s): <strong>'+impostors.map(escapeHtml).join(', ')+'</strong></p><p>Votación final: '+Object.entries(tally).map(([p,n])=>escapeHtml(p)+' ('+n+')').join(' · ')+'</p></div>',[['Jugar otra vez',()=>{$('game').classList.add('hidden');$('setup').classList.remove('hidden')}],['Volver al inicio',()=>location.reload(),'secondary']])}
 $('start').onclick=start;
 </script></body></html>

@@ -86,6 +86,27 @@ document.querySelectorAll('.vote').forEach(btn=>btn.onclick=()=>{votes[current]=
 }
 next()
 }
-function result(){let tally={};Object.values(votes).forEach(p=>tally[p]=(tally[p]||0)+1);let max=Math.max(...Object.values(tally));let top=Object.keys(tally).filter(p=>tally[p]===max);let caught=!tieSurvived&&top.length===1&&impostors.includes(top[0]);let win=caught?'¡Ganaron las demás jugadoras!':'¡La impostora sobrevivió!';let detail=tieSurvived?'<p><strong>Hubo empate en la segunda votación.</strong> La impostora sobrevive.</p>':'';show('RESULTADO','Se revelan los secretos','<div class="role-card"><div class="big-icon">👑</div><h2>'+win+'</h2>'+detail+'<p>La palabra era:</p><div class="role-word">'+escapeHtml(secret)+'</div><p>Impostora(s): <strong>'+impostors.map(escapeHtml).join(', ')+'</strong></p><p>Votación final: '+Object.entries(tally).map(([p,n])=>escapeHtml(p)+' ('+n+')').join(' · ')+'</p></div>',[['Jugar otra vez',()=>{$('game').classList.add('hidden');$('setup').classList.remove('hidden')}],['Volver al inicio',()=>location.reload(),'secondary']])}
+function getStats(){try{return JSON.parse(localStorage.getItem('yuriImpostorStats')||'{}')}catch(e){return {}}}
+function saveStats(s){try{localStorage.setItem('yuriImpostorStats',JSON.stringify(s))}catch(e){}}
+function result(){
+let tally={};Object.values(votes).forEach(p=>tally[p]=(tally[p]||0)+1);
+let max=Math.max(0,...Object.values(tally)),top=Object.keys(tally).filter(p=>tally[p]===max);
+let caught=!tieSurvived&&top.length===1&&impostors.includes(top[0]);
+let win=caught?'¡Ganaron las demás jugadoras!':'¡La impostora sobrevivió!';
+let stats=getStats(),roundRows=[];
+players.forEach(p=>{
+let isImp=impostors.includes(p),votedCorrectly=isImp?false:impostors.includes(votes[p]);
+let points=(caught&&!isImp?3:0)+(!caught&&isImp?3:0)+(votedCorrectly?1:0);
+let st=stats[p]||{points:0,games:0,wins:0,losses:0,impostor:0,correctVotes:0};
+st.games++;st.points+=points;if((caught&&!isImp)||(!caught&&isImp))st.wins++;else st.losses++;
+if(isImp)st.impostor++;if(votedCorrectly)st.correctVotes++;
+stats[p]=st;roundRows.push({name:p,points,st});
+});
+saveStats(stats);
+let detail=tieSurvived?'<p><strong>Hubo empate en la segunda votación.</strong> La impostora sobrevive.</p>':'';
+let rows=roundRows.map(x=>'<tr><td>'+escapeHtml(x.name)+'</td><td>+'+x.points+'</td><td>'+x.st.points+'</td><td>'+x.st.games+'</td><td>'+x.st.wins+'</td><td>'+x.st.impostor+'</td></tr>').join('');
+let table='<div class="clue-box" style="overflow-x:auto"><h3>Puntos de esta partida y estadísticas</h3><table style="width:100%;border-collapse:collapse;text-align:center;font-size:13px"><thead><tr><th>Jugadora</th><th>Ganó</th><th>Total</th><th>Partidas</th><th>Victorias</th><th>Impostora</th></tr></thead><tbody>'+rows+'</tbody></table><p class="note">+3 por ganar como equipo o sobrevivir como impostora. +1 por votar correctamente. Las estadísticas se guardan en este navegador.</p></div>';
+show('RESULTADO','Se revelan los secretos','<div class="role-card"><div class="big-icon">👑</div><h2>'+win+'</h2>'+detail+'<p>La palabra era:</p><div class="role-word">'+escapeHtml(secret)+'</div><p>Impostora(s): <strong>'+impostors.map(escapeHtml).join(', ')+'</strong></p><p>Votación final: '+Object.entries(tally).map(([p,n])=>escapeHtml(p)+' ('+n+')').join(' · ')+'</p></div>'+table,[['Jugar otra vez',()=>{$('game').classList.add('hidden');$('setup').classList.remove('hidden')}],['Volver al inicio',()=>location.reload(),'secondary']])
+}
 $('start').onclick=start;
 </script></body></html>

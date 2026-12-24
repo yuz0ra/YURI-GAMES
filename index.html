@@ -69,12 +69,59 @@ const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHA
 const authControls=document.getElementById("authControls");
 authControls.classList.add("hidden");
 let currentUser=null;
+let currentUser=null, cloudStats=null, cloudReady=false;
+const statsKey='yuriImpostorStats';
+const pendingKey=id=>'yuriPendingStats_'+id;
+function localStats(){try{return JSON.parse(localStorage.getItem(statsKey)||'{}')}catch(e){return {}}}
+function storeLocalStats(s){try{localStorage.setItem(statsKey,JSON.stringify(s))}catch(e){}}
+function toLocalStats(rows){const out={};(rows||[]).forEach(r=>out[r.player_name]={points:r.points,games:r.games_played,wins:r.wins,losses:r.losses,impostor:r.impostor_count,correctVotes:r.correct_votes});return out}
+function activeStats(){return cloudReady&&cloudStats?cloudStats:localStats()}
+async function sendPlayerDelta(name,st){
+ const {error}=await supabaseClient.rpc('record_yuri_player_result',{
+  p_player_name:name,p_points:st.points,p_games:st.games,p_wins:st.wins,
+  p_losses:st.losses,p_impostor_count:st.impostor,p_correct_votes:st.correctVotes
+ });
+ if(error)throw error;
+}
+async function flushPending(){
+ if(!currentUser)return;
+ let pending={};try{pending=JSON.parse(localStorage.getItem(pendingKey(currentUser.id))||'{}')}catch(e){}
+ for(const [name,st] of Object.entries(pending)){
+  await sendPlayerDelta(name,st);
+  delete pending[name];
+  localStorage.setItem(pendingKey(currentUser.id),JSON.stringify(pending));
+ }
+}
+async function loadCloudStats(user){
+ cloudReady=false;cloudStats=null;
+ const {data,error}=await supabaseClient.from('player_stats').select('player_name,points,games_played,wins,losses,impostor_count,correct_votes').eq('user_id',user.id);
+ if(error){console.error('No se pudieron cargar las estadísticas:',error.message);return}
+ cloudStats=toLocalStats(data||[]);
+ const migrationKey='yuriStatsMigrated_'+user.id;
+ if(!localStorage.getItem(migrationKey)&&(!data||data.length===0)){
+  const old=localStats();
+  for(const [name,st] of Object.entries(old)){
+   const delta={points:st.points||0,games:st.games||0,wins:st.wins||0,losses:st.losses||0,impostor:st.impostor||0,correctVotes:st.correctVotes||0};
+   if(Object.values(delta).some(v=>v>0)){
+    try{await sendPlayerDelta(name,delta);cloudStats[name]=delta}
+    catch(e){let pending={};try{pending=JSON.parse(localStorage.getItem(pendingKey(user.id))||'{}')}catch(_){}pending[name]=delta;localStorage.setItem(pendingKey(user.id),JSON.stringify(pending))}
+   }
+  }
+  localStorage.setItem(migrationKey,'1');
+ }
+ try{await flushPending()}catch(e){console.error('Quedaron estadísticas pendientes:',e.message)}
+ const meta=user.user_metadata||{};
+ const username=meta.global_name||meta.full_name||meta.name||meta.username||user.email?.split('@')[0]||'Jugadora';
+ const avatar=meta.avatar_url||meta.picture||null;
+ await supabaseClient.from('player_profiles').update({username,avatar_url:avatar}).eq('id',user.id);
+ cloudReady=true;
+}
 function renderAuth(user){
+ const changed=currentUser?.id!==(user?.id||null);
  currentUser=user||null;
  if(!currentUser){
-  $('setup').classList.add('hidden');
-  $('profiles').classList.add('hidden');
-  $('game').classList.add('hidden');
+  cloudReady=false;cloudStats=null;
+  $('setup').classList.add('hidden');$('profiles').classList.add('hidden');$('game').classList.add('hidden');
   authControls.classList.remove("hidden");
   authControls.innerHTML='<button class="btn secondary auth-btn" id="discordLogin" type="button">✦ Entrar con Discord ✦</button>';
   document.getElementById("discordLogin").onclick=async()=>{const b=document.getElementById("discordLogin");b.disabled=true;b.textContent="Conectando…";const {error}=await supabaseClient.auth.signInWithOAuth({provider:"discord",options:{redirectTo:window.location.origin+window.location.pathname}});if(error){alert("No se pudo iniciar sesión con Discord: "+error.message);b.disabled=false;b.textContent="Entrar con Discord";}};
@@ -87,6 +134,7 @@ function renderAuth(user){
  authControls.classList.remove("hidden");
  if($('game').classList.contains('hidden')&&$('profiles').classList.contains('hidden'))$('setup').classList.remove('hidden');
  $('discordLogout').onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error)alert("No se pudo cerrar sesión: "+error.message);};
+ if(changed)loadCloudStats(currentUser).then(()=>{if($('profiles').classList.contains('hidden'))return;renderProfiles()}).catch(e=>console.error(e));
 }
 supabaseClient.auth.onAuthStateChange((_event,session)=>renderAuth(session?.user||null));
 supabaseClient.auth.getSession().then(({data,error})=>{if(error){renderAuth(null);return;}renderAuth(data.session?.user||null);});
@@ -136,9 +184,9 @@ document.querySelectorAll('.vote').forEach(btn=>btn.onclick=()=>{votes[current]=
 }
 next()
 }
-function getStats(){try{return JSON.parse(localStorage.getItem('yuriImpostorStats')||'{}')}catch(e){return {}}}
-function saveStats(s){try{localStorage.setItem('yuriImpostorStats',JSON.stringify(s))}catch(e){}}
-function result(){
+function getStats(){return activeStats()}
+function saveStats(s){storeLocalStats(s)}
+async function result(){
 let tally={};Object.values(votes).forEach(p=>tally[p]=(tally[p]||0)+1);
 let max=Math.max(0,...Object.values(tally)),top=Object.keys(tally).filter(p=>tally[p]===max);
 let caught=!tieSurvived&&top.length===1&&impostors.includes(top[0]);
@@ -153,13 +201,23 @@ if(isImp)st.impostor++;if(votedCorrectly)st.correctVotes++;
 stats[p]=st;roundRows.push({name:p,points,st});
 });
 saveStats(stats);
+if(currentUser){
+ const pending={};
+ for(const x of roundRows){
+  const delta={points:x.points,games:1,wins:((caught&&!impostors.includes(x.name))||(!caught&&impostors.includes(x.name)))?1:0,losses:((caught&&!impostors.includes(x.name))||(!caught&&impostors.includes(x.name)))?0:1,impostor:impostors.includes(x.name)?1:0,correctVotes:(!impostors.includes(x.name)&&impostors.includes(votes[x.name]))?1:0};
+  try{await sendPlayerDelta(x.name,delta);if(cloudStats){const prev=cloudStats[x.name]||{points:0,games:0,wins:0,losses:0,impostor:0,correctVotes:0};Object.keys(delta).forEach(k=>prev[k]=(prev[k]||0)+delta[k]);cloudStats[x.name]=prev}}
+  catch(e){pending[x.name]=delta}
+ }
+ if(Object.keys(pending).length){let queued={};try{queued=JSON.parse(localStorage.getItem(pendingKey(currentUser.id))||'{}')}catch(e){}Object.entries(pending).forEach(([n,d])=>{const p=queued[n]||{points:0,games:0,wins:0,losses:0,impostor:0,correctVotes:0};Object.keys(d).forEach(k=>p[k]+=d[k]);queued[n]=p});localStorage.setItem(pendingKey(currentUser.id),JSON.stringify(queued));}
+}
 let detail=tieSurvived?'<p><strong>Hubo empate en la segunda votación.</strong> La impostora sobrevive.</p>':'';
 let rows=roundRows.map(x=>'<tr><td>'+escapeHtml(x.name)+'</td><td>+'+x.points+'</td><td>'+x.st.points+'</td><td>'+x.st.games+'</td><td>'+x.st.wins+'</td><td>'+x.st.impostor+'</td></tr>').join('');
-let table='<div class="clue-box reveal-table" style="overflow-x:auto"><h3>Puntos de esta partida y estadísticas</h3><table style="width:100%;border-collapse:collapse;text-align:center;font-size:13px"><thead><tr><th>Jugadora</th><th>Ganó</th><th>Total</th><th>Partidas</th><th>Victorias</th><th>Impostora</th></tr></thead><tbody>'+rows+'</tbody></table><p class="note">+3 por ganar como equipo o sobrevivir como impostora. +1 por votar correctamente. Las estadísticas se guardan en este navegador.</p></div>';
+let table='<div class="clue-box reveal-table" style="overflow-x:auto"><h3>Puntos de esta partida y estadísticas</h3><table style="width:100%;border-collapse:collapse;text-align:center;font-size:13px"><thead><tr><th>Jugadora</th><th>Ganó</th><th>Total</th><th>Partidas</th><th>Victorias</th><th>Impostora</th></tr></thead><tbody>'+rows+'</tbody></table><p class="note">+3 por ganar como equipo o sobrevivir como impostora. +1 por votar correctamente. Las estadísticas se sincronizan con tu cuenta.</p></div>';
 show('RESULTADO','Se revelan los secretos','<div class="role-card reveal-card"><div class="big-icon">👑</div><h2>'+win+'</h2>'+detail+'<p>La palabra era:</p><div class="role-word">'+escapeHtml(secret)+'</div><p>Impostora(s): <strong>'+impostors.map(escapeHtml).join(', ')+'</strong></p><p>Votación final: '+Object.entries(tally).map(([p,n])=>escapeHtml(p)+' ('+n+')').join(' · ')+'</p></div>'+table,[['Jugar otra vez',()=>{$('game').classList.add('hidden');$('setup').classList.remove('hidden')}],['Volver al inicio',()=>location.reload(),'secondary']])
 }
 
-function renderProfiles(){
+async function renderProfiles(){
+if(currentUser){await loadCloudStats(currentUser)}
 const stats=getStats(), entries=Object.entries(stats).sort((a,b)=>(b[1].points||0)-(a[1].points||0)||(b[1].wins||0)-(a[1].wins||0));
 const list=$('rankingList'),detail=$('profileDetail');
 if(!entries.length){list.innerHTML='<div class="clue-box">Todavía no hay estadísticas. Jugá una partida para inaugurar el ranking.</div>';detail.innerHTML='';return}

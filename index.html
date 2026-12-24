@@ -25,6 +25,7 @@ h2{color:var(--gold);font-size:22px;margin:0 0 18px}.grid{display:grid;grid-temp
 .vote-list{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.vote{padding:14px;border:1px solid #e5c47766;border-radius:12px;background:#ffffff0c;color:white;cursor:pointer;font:600 14px 'DM Sans'}.vote.selected{background:#e7a4cb33;border-color:var(--pink);color:#ffe1f2}
 footer{text-align:center;color:#927fa8;font-size:11px;letter-spacing:2px;margin-top:34px}
 @media(max-width:600px){main{margin-top:30px}.grid,.vote-list{grid-template-columns:1fr}header{padding:18px}.header-tag{font-size:9px}}
+.auth-area{display:flex;align-items:center;gap:14px}.auth-btn{padding:10px 16px;font-size:12px}.auth-user{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--cream)}.auth-user img{width:32px;height:32px;border-radius:50%;object-fit:cover;border:1px solid var(--gold)}.auth-user .btn{padding:8px 12px;font-size:11px}@media(max-width:600px){.auth-area{align-items:flex-end;flex-direction:column;gap:8px}.auth-user{gap:6px}.auth-user .btn{padding:7px 10px}}
 
 @keyframes revealRise{0%{opacity:0;transform:translateY(24px) scale(.94);filter:blur(7px)}65%{opacity:1;transform:translateY(-3px) scale(1.015);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes crownGlow{0%,100%{transform:scale(.9) rotate(-8deg);filter:drop-shadow(0 0 2px #e5c477)}50%{transform:scale(1.18) rotate(8deg);filter:drop-shadow(0 0 16px #f0d58c)}}
@@ -47,7 +48,7 @@ footer{text-align:center;color:#927fa8;font-size:11px;letter-spacing:2px;margin-
 @media(max-width:600px){.profile-stats{grid-template-columns:repeat(2,1fr)}}
 </style></head>
 <body>
-<header><div class="brand">YURI <span>✦</span> GAMES</div><div class="header-tag">Un reino de juegos GL</div></header>
+<header><div class="brand">YURI <span>✦</span> GAMES</div><div class="auth-area"><div class="header-tag">Un reino de juegos GL</div><div id="authControls"><button class="btn secondary auth-btn" id="discordLogin" type="button">Entrar con Discord</button></div></div></header>
 <main>
 <section class="hero"><div class="crest">♕</div><div class="eyebrow">Un juego de misterio y alianzas</div><h1>YURI <em>IMPOSTOR</em></h1><p class="subtitle">Entre amigas, secretos y sospechas… descubrí quién oculta la verdad. ¿Podrás encontrar a la impostora?</p></section>
 <section id="setup" class="panel"><h2>✧ Preparar partida</h2><div class="grid">
@@ -60,7 +61,25 @@ footer{text-align:center;color:#927fa8;font-size:11px;letter-spacing:2px;margin-
 <section id="profiles" class="panel hidden"><h2>♛ Salón de la fama</h2><p class="note">Ranking y perfiles guardados en este navegador.</p><div id="rankingList" class="ranking-list"></div><div id="profileDetail"></div><div class="actions"><button class="btn secondary" id="closeProfiles">Volver</button></div></section>
 <section id="game" class="panel hidden" aria-live="polite"><div class="status" id="phase"></div><h2 id="heading"></h2><div id="content"></div><div class="actions" id="gameActions"></div></section>
 <footer>✦ HECHO PARA LAS AMANTES DEL YURI ✦</footer></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL="https://wzedztbcjbonjetgpgjl.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_VkT7WXTOM96s48GDD1h26Q_mEaSrjlL";
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const authControls=document.getElementById("authControls");
+function renderAuth(user){
+ if(!user){authControls.innerHTML='<button class="btn secondary auth-btn" id="discordLogin" type="button">Entrar con Discord</button>';
+  document.getElementById("discordLogin").onclick=async()=>{const b=document.getElementById("discordLogin");b.disabled=true;b.textContent="Conectando…";const {error}=await supabaseClient.auth.signInWithOAuth({provider:"discord",options:{redirectTo:window.location.origin+window.location.pathname}});if(error){alert("No se pudo iniciar sesión con Discord: "+error.message);b.disabled=false;b.textContent="Entrar con Discord";}};
+  return;
+ }
+ const meta=user.user_metadata||{};
+ const displayName=meta.global_name||meta.full_name||meta.name||meta.username||"Jugadora";
+ const avatar=meta.avatar_url||meta.picture||"";
+ authControls.innerHTML='<div class="auth-user">'+(avatar?'<img src="'+escapeHtml(avatar)+'" alt="">':'<span>✦</span>')+'<span>'+escapeHtml(displayName)+'</span><button class="btn secondary" id="discordLogout" type="button">Salir</button></div>';
+ document.getElementById("discordLogout").onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error)alert("No se pudo cerrar sesión: "+error.message);};
+}
+supabaseClient.auth.getSession().then(({data})=>renderAuth(data.session?.user||null));
+supabaseClient.auth.onAuthStateChange((_event,session)=>renderAuth(session?.user||null));
 const words={
 'Yuri':[['Confesión','sentimientos'],['Primer beso','romance'],['Novias','compromiso'],['Cita','mariposas'],['Celos','corazón'],['Promesa','futuro']],
 'Personajes':[['Emperatriz','poder'],['Princesa','realeza'],['Villana','ambición'],['Bruja','hechizo'],['Caballera','honor']],

@@ -220,7 +220,7 @@ function renderOnlineGame(){
   const res=gameState.result||{},imps=res.impostors||[],tally=res.tally||{};
   const detail=imps.map(x=>escapeHtml(x.display_name)).join(', ');
   const votesText=Object.entries(tally).map(([id,count])=>escapeHtml(names(id))+' ('+count+')').join(' · ');
-  show('RESULTADO',res.caught?'¡Encontraron a la impostora!':'¡La impostora sobrevivió!','<div class="role-card reveal-card"><div class="big-icon">👑</div><p>La palabra era:</p><div class="role-word">'+escapeHtml(res.secret_word||'—')+'</div><p>Impostora(s): <strong>'+detail+'</strong></p><p>Votación: '+(votesText||'—')+'</p>'+(res.tie?'<p>El desempate terminó en empate.</p>':'')+'</div><p class="note">Tus estadísticas se guardaron en tu propia cuenta de Discord.</p>',[['Volver a la sala',()=>{ $('game').classList.add('hidden');$('roomLobby').classList.remove('hidden');}]]);
+  show('RESULTADO',res.caught?'¡Encontraron a la impostora!':'¡La impostora sobrevivió!','<div class="role-card reveal-card"><div class="big-icon">👑</div><p>La palabra era:</p><div class="role-word">'+escapeHtml(res.secret_word||'—')+'</div><p>Impostora(s): <strong>'+detail+'</strong></p><p>Votación: '+(votesText||'—')+'</p>'+(res.tie?'<p>El desempate terminó en empate.</p>':'')+'</div><p class="note">Tus estadísticas se guardaron en tu propia cuenta de Discord.</p>',[['Volver a la sala',()=>{ $('game').classList.add('hidden');$('roomLobby').classList.remove('hidden');if(roomIsHost)$('setup').classList.remove('hidden');}]]);
   return;
  }
 }
@@ -293,7 +293,7 @@ async function refreshRoomMembers(){
  roomMembers=data||[];
  renderRoomMembers();
 }
-function renderRoomPresence(){renderRoomMembers()}
+function renderRoomPresence(){refreshRoomMembers()}
 async function enterRoom(roomId,code){
  activeRoom={id:roomId,code};
  $('roomAccess').classList.add('hidden');$('roomLobby').classList.remove('hidden');$('activeRoomCode').textContent=code;

@@ -58,7 +58,19 @@ show('REPARTO SECRETO','Solo para '+p,'<div class="role-card"><div class="big-ic
 const next=$('gameActions');next.classList.add('hidden');
 $('reveal').onclick=()=>{$('secret').classList.remove('hidden');$('reveal').classList.add('hidden');next.classList.remove('hidden')};
 }
-function clueRound(){let html='<p class="note">Por turnos, cada una escribe una sola palabra relacionada. No revelen la palabra secreta.</p><div class="player-list">'+players.map(p=>'<span class="player-chip">'+p+'</span>').join('')+'</div><div class="field"><label>Escribí la pista de cada jugadora en orden</label><input id="clueInput" placeholder="Una palabra…"></div>';show('RONDA DE PISTAS','¿Qué pista das?',html,[['Guardar pista',()=>{let v=$('clueInput').value.trim();if(!v)return alert('Escribí una pista.');clues.push(players[clues.length]+': '+v);if(clues.length<players.length){$('clueInput').value='';$('heading').textContent='Turno de '+players[clues.length]}else debate()}]]);$('heading').textContent='Turno de '+players[0]}
+function clueRound(){
+let html='<p class="note">Cada jugadora escribe una sola palabra relacionada. No revelen la palabra secreta.</p><div class="player-list">'+players.map((p,i)=>'<span class="player-chip" id="turn-'+i+'">'+escapeHtml(p)+'</span>').join('')+'</div><div class="clue-box" id="clueBoard"><p class="note">Las pistas aparecerán aquí a medida que se envíen.</p></div><div class="field"><label id="clueLabel">Pista de '+escapeHtml(players[0])+'</label><input id="clueInput" maxlength="24" autocomplete="off" placeholder="Una sola palabra…"></div><p class="note" id="clueError"></p>';
+function refresh(){let board=$('clueBoard');board.innerHTML=clues.length?clues.map(x=>'<p>'+escapeHtml(x)+'</p>').join(''):'<p class="note">Todavía no hay pistas.</p>';$('clueLabel').textContent='Pista de '+players[clues.length];players.forEach((p,i)=>{let el=$('turn-'+i);if(el)el.style.borderColor=i===clues.length?'var(--gold)':''})}
+show('RONDA DE PISTAS','Turno de '+players[0],html,[['Guardar pista',()=>{
+let v=$('clueInput').value.trim();
+if(!v){$('clueError').textContent='Escribí una pista antes de continuar.';return}
+if(/\\s/.test(v)){$('clueError').textContent='La pista debe ser una sola palabra, sin espacios.';return}
+clues.push(players[clues.length]+': '+v);
+if(clues.length<players.length){$('clueInput').value='';$('clueError').textContent='Pista guardada. Sigue '+players[clues.length]+'.';$('heading').textContent='Turno de '+players[clues.length];refresh();$('clueInput').focus()}
+else debate()
+}]]);
+refresh();
+}
 function debate(){show('DEBATE','¿Quién parece sospechosa?','<p>Hablen entre ustedes y comparen las pistas. Cuando estén listas, pasen a la votación.</p><div class="clue-box">'+clues.map(x=>'<p>'+escapeHtml(x)+'</p>').join('')+'</div>',[['Ir a votar',vote]])}
 function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function vote(){votes={};selected=-1;let voter=0;function next(){if(voter>=players.length){result();return}renderVote()}function renderVote(){let choices=players.filter(p=>p!==players[voter]);show('VOTACIÓN SECRETA','Vota: '+players[voter],'<p>Elegí a quién acusás. El voto queda registrado en este dispositivo.</p><div class="vote-list">'+choices.map(p=>'<button class="vote" data-name="'+p.replace(/"/g,'&quot;')+'">'+escapeHtml(p)+'</button>').join('')+'</div>',[['Confirmar voto',()=>{if(!selected)return alert('Elegí un nombre.');votes[players[voter]]=selected;voter++;selected=-1;next()}]]);document.querySelectorAll('.vote').forEach(b=>b.onclick=()=>{selected=b.dataset.name;document.querySelectorAll('.vote').forEach(x=>x.classList.toggle('selected',x===b))})}next()}

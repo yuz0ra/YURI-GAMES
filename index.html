@@ -50,7 +50,7 @@ footer{text-align:center;color:#927fa8;font-size:11px;letter-spacing:2px;margin-
 <body>
 <header><div class="brand">YURI <span>✦</span> GAMES</div><div class="header-tag">Un reino de juegos GL</div></header>
 <main>
-<section class="hero"><div class="crest">♕</div><div class="eyebrow">Un juego de misterio y alianzas</div><h1>YURI <em>IMPOSTOR</em></h1><p class="subtitle">Entre amigas, secretos y sospechas… descubrí quién oculta la verdad. ¿Podrás encontrar a la impostora?</p><div class="auth-area auth-entry"><div id="authControls"><button class="btn secondary auth-btn" id="discordLogin" type="button">✦ Entrar con Discord ✦</button></div></div></section>
+<section class="hero"><div class="crest">♕</div><div class="eyebrow">Un juego de misterio y alianzas</div><h1>YURI <em>IMPOSTOR</em></h1><p class="subtitle">Entre amigas, secretos y sospechas… descubrí quién oculta la verdad. ¿Podrás encontrar a la impostora?</p><div class="auth-area auth-entry"><div id="authControls"><a class="btn secondary auth-btn" id="discordLogin" href="https://wzedztbcjbonjetgpgjl.supabase.co/auth/v1/authorize?provider=discord&amp;redirect_to=https%3A%2F%2Fyuz0ra.github.io%2FYURI-GAMES%2F&amp;apikey=sb_publishable_VkT7WXTOM96s48GDD1h26Q_mEaSrjl">✦ Entrar con Discord ✦</a></div></div></section>
 <section id="roomAccess" class="panel hidden"><h2>✧ Jugar online</h2><p class="note">Creá una sala o ingresá el código que te compartió otra jugadora. Todas deben entrar con su Discord.</p><div class="actions"><button class="btn primary wide" id="createRoom" type="button">Crear sala ✦</button></div><div class="field" style="margin-top:16px"><label for="roomCodeInput">Código de sala</label><input id="roomCodeInput" maxlength="6" placeholder="Ej.: A1B2C3" autocomplete="off"></div><div class="actions"><button class="btn secondary wide" id="joinRoom" type="button">Unirme a una sala</button></div><p class="note" id="roomMessage"></p></section>
 <section id="roomLobby" class="panel hidden"><h2>♛ Sala de juego</h2><p class="note">Compartí este código con tus amigas para que entren.</p><div class="role-card"><div class="status">Código de sala</div><div class="role-word" id="activeRoomCode">------</div><button class="btn secondary" id="copyRoomCode" type="button">Copiar código</button></div><h3>Jugadoras conectadas</h3><div id="roomPlayers" class="player-list"></div><p class="note" id="lobbyStatus">Esperando a las demás…</p><div class="actions"><button class="btn secondary" id="leaveRoom" type="button">Salir de la sala</button></div></section>
 <section id="setup" class="panel hidden"><h2>✧ Preparar partida</h2><div class="grid">
@@ -69,7 +69,7 @@ const SUPABASE_URL="https://wzedztbcjbonjetgpgjl.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_VkT7WXTOM96s48GDD1h26Q_mEaSrjl";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const authControls=document.getElementById("authControls");
-authControls.classList.add("hidden");
+// El acceso permanece visible mientras se comprueba la sesión.
 let currentUser=null, cloudStats=null, cloudReady=false;
 let activeRoom=null, roomChannel=null, roomMembers=[], roomIsHost=false;
 const statsKey='yuriImpostorStats';
@@ -125,22 +125,7 @@ function renderAuth(user){
   cloudReady=false;cloudStats=null;
   $('setup').classList.add('hidden');$('profiles').classList.add('hidden');$('game').classList.add('hidden');$('roomAccess').classList.add('hidden');$('roomLobby').classList.add('hidden');
   authControls.classList.remove("hidden");
-  authControls.innerHTML='<button class="btn secondary auth-btn" id="discordLogin" type="button">✦ Entrar con Discord ✦</button>';
-  $('discordLogin').onclick=async()=>{
-   const button=$('discordLogin');
-   button.disabled=true;button.textContent='Conectando con Discord…';
-   try{
-    const {error}=await supabaseClient.auth.signInWithOAuth({
-     provider:'discord',
-     options:{redirectTo:'https://yuz0ra.github.io/YURI-GAMES/'}
-    });
-    if(error)throw error;
-   }catch(error){
-    console.error('Error al iniciar sesión con Discord:',error);
-    alert('No se pudo iniciar sesión con Discord: '+(error.message||'Error desconocido'));
-    button.disabled=false;button.textContent='✦ Entrar con Discord ✦';
-   }
-  };
+  authControls.innerHTML='<a class="btn secondary auth-btn" id="discordLogin" href="https://wzedztbcjbonjetgpgjl.supabase.co/auth/v1/authorize?provider=discord&amp;redirect_to=https%3A%2F%2Fyuz0ra.github.io%2FYURI-GAMES%2F&amp;apikey=sb_publishable_VkT7WXTOM96s48GDD1h26Q_mEaSrjl">✦ Entrar con Discord ✦</a>';
   return;
  }
  const meta=currentUser.user_metadata||{};

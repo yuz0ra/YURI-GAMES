@@ -73,7 +73,16 @@ refresh();
 }
 function debate(){show('DEBATE','¿Quién parece sospechosa?','<p>Hablen entre ustedes y comparen las pistas. Cuando estén listas, pasen a la votación.</p><div class="clue-box">'+clues.map(x=>'<p>'+escapeHtml(x)+'</p>').join('')+'</div>',[['Ir a votar',vote]])}
 function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function vote(){votes={};selected=-1;let voter=0;function next(){if(voter>=players.length){result();return}renderVote()}function renderVote(){let choices=players.filter(p=>p!==players[voter]);show('VOTACIÓN SECRETA','Vota: '+players[voter],'<p>Elegí a quién acusás. El voto queda registrado en este dispositivo.</p><div class="vote-list">'+choices.map(p=>'<button class="vote" data-name="'+p.replace(/"/g,'&quot;')+'">'+escapeHtml(p)+'</button>').join('')+'</div>',[['Confirmar voto',()=>{if(!selected)return alert('Elegí un nombre.');votes[players[voter]]=selected;voter++;selected=-1;next()}]]);document.querySelectorAll('.vote').forEach(b=>b.onclick=()=>{selected=b.dataset.name;document.querySelectorAll('.vote').forEach(x=>x.classList.toggle('selected',x===b))})}next()}
+function vote(){
+votes={};let voter=0;
+function next(){if(voter>=players.length){result();return}renderVote()}
+function renderVote(){
+let current=players[voter],choices=players.filter(p=>p!==current);
+show('VOTACIÓN SECRETA','Vota: '+current,'<p>Tocá directamente el nombre de la persona que querés votar. Tu voto será secreto.</p><div class="vote-list">'+choices.map(p=>'<button class="vote" data-name="'+p.replace(/"/g,'&quot;')+'">'+escapeHtml(p)+'</button>').join('')+'</div><p class="note">Al tocar un nombre, tu voto se registra y pasa el turno a la siguiente jugadora.</p>',[]);
+document.querySelectorAll('.vote').forEach(btn=>btn.onclick=()=>{votes[current]=btn.dataset.name;voter++;next()});
+}
+next()
+}
 function result(){let tally={};Object.values(votes).forEach(p=>tally[p]=(tally[p]||0)+1);let max=Math.max(...Object.values(tally));let top=Object.keys(tally).filter(p=>tally[p]===max);let caught=top.length===1&&impostors.includes(top[0]);let win=caught?'¡Ganaron las demás jugadoras!':'¡La impostora sobrevivió!';show('RESULTADO','Se revelan los secretos','<div class="role-card"><div class="big-icon">👑</div><h2>'+win+'</h2><p>La palabra era:</p><div class="role-word">'+escapeHtml(secret)+'</div><p>Impostora(s): <strong>'+impostors.map(escapeHtml).join(', ')+'</strong></p><p>Votación: '+Object.entries(tally).map(([p,n])=>escapeHtml(p)+' ('+n+')').join(' · ')+'</p></div>',[['Jugar otra vez',()=>{$('game').classList.add('hidden');$('setup').classList.remove('hidden')}],['Volver al inicio',()=>location.reload(),'secondary']])}
 $('start').onclick=start;
 </script></body></html>

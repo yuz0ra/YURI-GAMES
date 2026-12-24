@@ -51,13 +51,15 @@ footer{text-align:center;color:#927fa8;font-size:11px;letter-spacing:2px;margin-
 <header><div class="brand">YURI <span>✦</span> GAMES</div><div class="header-tag">Un reino de juegos GL</div></header>
 <main>
 <section class="hero"><div class="crest">♕</div><div class="eyebrow">Un juego de misterio y alianzas</div><h1>YURI <em>IMPOSTOR</em></h1><p class="subtitle">Entre amigas, secretos y sospechas… descubrí quién oculta la verdad. ¿Podrás encontrar a la impostora?</p><div class="auth-area auth-entry"><div id="authControls"><button class="btn secondary auth-btn" id="discordLogin" type="button">✦ Entrar con Discord ✦</button></div></div></section>
+<section id="roomAccess" class="panel hidden"><h2>✧ Jugar online</h2><p class="note">Creá una sala o ingresá el código que te compartió otra jugadora. Todas deben entrar con su Discord.</p><div class="actions"><button class="btn primary wide" id="createRoom" type="button">Crear sala ✦</button></div><div class="field" style="margin-top:16px"><label for="roomCodeInput">Código de sala</label><input id="roomCodeInput" maxlength="6" placeholder="Ej.: A1B2C3" autocomplete="off"></div><div class="actions"><button class="btn secondary wide" id="joinRoom" type="button">Unirme a una sala</button></div><p class="note" id="roomMessage"></p></section>
+<section id="roomLobby" class="panel hidden"><h2>♛ Sala de juego</h2><p class="note">Compartí este código con tus amigas para que entren.</p><div class="role-card"><div class="status">Código de sala</div><div class="role-word" id="activeRoomCode">------</div><button class="btn secondary" id="copyRoomCode" type="button">Copiar código</button></div><h3>Jugadoras conectadas</h3><div id="roomPlayers" class="player-list"></div><p class="note" id="lobbyStatus">Esperando a las demás…</p><div class="actions"><button class="btn secondary" id="leaveRoom" type="button">Salir de la sala</button></div></section>
 <section id="setup" class="panel hidden"><h2>✧ Preparar partida</h2><div class="grid">
 <div class="field"><label for="count">Cantidad de jugadoras (3–12)</label><input id="count" type="number" min="3" max="12" value="4"></div>
 <div class="field"><label for="impostors">Cantidad de impostoras</label><select id="impostors"><option>1</option><option>2</option><option>3</option></select></div>
 <div class="field"><label for="category">Categoría</label><select id="category"><option value="Yuri">Yuri / GL</option><option value="Personajes">Personajes</option><option value="Anime">Anime</option><option value="Videojuegos">Videojuegos</option><option value="Fantasía">Fantasía</option></select></div>
 <div class="field"><label for="difficulty">Dificultad de la pista secreta</label><select id="difficulty"><option value="Fácil">Fácil</option><option value="Normal" selected>Normal</option><option value="Difícil">Difícil</option></select></div>
-</div><div class="field" style="margin-top:16px"><label for="names">Jugadoras y nombres de perfil (separados por coma)</label><input id="names" value="Alicia, Beatriz, Celeste, Diana" placeholder="Ej.: Alicia, Beatriz, Celeste"><p class="note">Los nombres se guardan automáticamente en este navegador. Usá siempre el mismo nombre para conservar los puntos y el perfil.</p></div>
-<div class="actions"><button class="btn primary wide" id="start">Comenzar partida ✦</button><button class="btn secondary wide" id="openRanking" type="button">♛ Ranking y perfiles</button></div><p class="note">Esta versión funciona en un solo dispositivo: pasen la pantalla para que cada jugadora vea su rol en secreto. Las salas online llegarán en una etapa posterior.</p></section>
+</div><p class="note" style="grid-column:1/-1">Las jugadoras y sus nombres se obtienen automáticamente de Discord al entrar a la sala.</p>
+<div class="actions"><button class="btn primary wide" id="start">Comenzar partida ✦</button><button class="btn secondary wide" id="openRanking" type="button">♛ Ranking y perfiles</button></div><p class="note">La sala online ya identifica a las participantes por Discord. La sincronización de roles y turnos entre dispositivos es el siguiente paso.</p></section>
 <section id="profiles" class="panel hidden"><h2>♛ Salón de la fama</h2><p class="note">Ranking y perfiles guardados en este navegador.</p><div id="rankingList" class="ranking-list"></div><div id="profileDetail"></div><div class="actions"><button class="btn secondary" id="closeProfiles">Volver</button></div></section>
 <section id="game" class="panel hidden" aria-live="polite"><div class="status" id="phase"></div><h2 id="heading"></h2><div id="content"></div><div class="actions" id="gameActions"></div></section>
 <footer>✦ HECHO PARA LAS AMANTES DEL YURI ✦</footer></main>
@@ -69,6 +71,7 @@ const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHA
 const authControls=document.getElementById("authControls");
 authControls.classList.add("hidden");
 let currentUser=null, cloudStats=null, cloudReady=false;
+let activeRoom=null, roomChannel=null;
 const statsKey='yuriImpostorStats';
 const pendingKey=id=>'yuriPendingStats_'+id;
 function localStats(){try{return JSON.parse(localStorage.getItem(statsKey)||'{}')}catch(e){return {}}}
@@ -120,7 +123,7 @@ function renderAuth(user){
  currentUser=user||null;
  if(!currentUser){
   cloudReady=false;cloudStats=null;
-  $('setup').classList.add('hidden');$('profiles').classList.add('hidden');$('game').classList.add('hidden');
+  $('setup').classList.add('hidden');$('profiles').classList.add('hidden');$('game').classList.add('hidden');$('roomAccess').classList.add('hidden');$('roomLobby').classList.add('hidden');
   authControls.classList.remove("hidden");
   authControls.innerHTML='<button class="btn secondary auth-btn" id="discordLogin" type="button">✦ Entrar con Discord ✦</button>';
   document.getElementById("discordLogin").onclick=async()=>{const b=document.getElementById("discordLogin");b.disabled=true;b.textContent="Conectando…";const {error}=await supabaseClient.auth.signInWithOAuth({provider:"discord",options:{redirectTo:window.location.origin+window.location.pathname}});if(error){alert("No se pudo iniciar sesión con Discord: "+error.message);b.disabled=false;b.textContent="Entrar con Discord";}};
@@ -131,7 +134,7 @@ function renderAuth(user){
  const avatar=meta.avatar_url||meta.picture||"";
  authControls.innerHTML='<div class="auth-user">'+(avatar?'<img src="'+escapeHtml(avatar)+'" alt="Foto de Discord">':'<span>✦</span>')+'<span>'+escapeHtml(displayName)+'</span><button class="btn secondary" id="discordLogout" type="button">Salir</button></div>';
  authControls.classList.remove("hidden");
- if($('game').classList.contains('hidden')&&$('profiles').classList.contains('hidden'))$('setup').classList.remove('hidden');
+ if($('game').classList.contains('hidden')&&$('profiles').classList.contains('hidden')&&!activeRoom)$('roomAccess').classList.remove('hidden');
  $('discordLogout').onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error)alert("No se pudo cerrar sesión: "+error.message);};
  if(changed)loadCloudStats(currentUser).then(()=>{if($('profiles').classList.contains('hidden'))return;renderProfiles()}).catch(e=>console.error(e));
 }
@@ -147,7 +150,7 @@ const words={
 const $=id=>document.getElementById(id);let players=[],secret='',hint='',impostors=[],index=0,votes={},selected=-1,stage='';let clues=[],tieSurvived=false;
 function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
 function show(phase,title,html,buttons){$('phase').textContent=phase;$('heading').textContent=title;$('content').innerHTML=html;$('gameActions').innerHTML='';buttons.forEach(([label,fn,cls='primary'])=>{let b=document.createElement('button');b.className='btn '+cls;b.textContent=label;b.onclick=fn;$('gameActions').append(b)});$('setup').classList.add('hidden');$('game').classList.remove('hidden')}
-function start(){if(!currentUser){alert("Primero tenés que iniciar sesión con Discord para preparar una partida.");renderAuth(null);return}let n=Math.max(3,Math.min(12,Number($('count').value)||3));let names=$('names').value.split(',').map(x=>x.trim()).filter(Boolean);while(names.length<n)names.push('Jugadora '+(names.length+1));players=names.slice(0,n);let imp=Math.max(1,Math.min(n-1,Number($('impostors').value)||1));let pair=shuffle(words[$('category').value])[0];secret=pair[0];hint=pair[1];impostors=shuffle(players).slice(0,imp);index=0;clues=[];votes={};tieSurvived=false;deal()}
+function start(){if(!currentUser){alert("Primero tenés que iniciar sesión con Discord para preparar una partida.");renderAuth(null);return}if(!activeRoom){alert("Primero creá o uníte a una sala online.");return}let n=Math.max(3,Math.min(12,Number($('count').value)||3));let names=[];while(names.length<n)names.push('Jugadora '+(names.length+1));players=names.slice(0,n);let imp=Math.max(1,Math.min(n-1,Number($('impostors').value)||1));let pair=shuffle(words[$('category').value])[0];secret=pair[0];hint=pair[1];impostors=shuffle(players).slice(0,imp);index=0;clues=[];votes={};tieSurvived=false;deal()}
 function deal(){
 let p=players[index],is=impostors.includes(p),d=$('difficulty').value,clue=hint;
 if(d==='Difícil')clue=({sentimientos:'latido',poder:'trono',romance:'destino',compromiso:'alianza',mariposas:'espera',corazón:'silencio',futuro:'eternidad',ambición:'deseo',hechizo:'misterio',honor:'juramento',viñetas:'papel',música:'sonido',historia:'relato',disfraz:'identidad',decisiones:'camino',aventura:'riesgo',elección:'opción',noche:'sombra',fuego:'calor',magia:'energía',castillo:'murallas'})[hint]||hint;
@@ -229,17 +232,60 @@ const rate=st.games?Math.round((st.wins||0)/st.games*100):0;
 $('profileDetail').innerHTML='<div class="profile-card"><div style="display:flex;align-items:center;gap:14px"><div class="profile-avatar">'+escapeHtml(name.trim().charAt(0).toUpperCase())+'</div><div><div class="status">Perfil de jugadora</div><h2 style="margin:4px 0">'+escapeHtml(name)+'</h2><div class="rank-meta">Miembro de YURI GAMES</div></div></div><div class="profile-stats"><div class="profile-stat"><strong>'+(st.points||0)+'</strong><span>Puntos</span></div><div class="profile-stat"><strong>'+(st.games||0)+'</strong><span>Partidas</span></div><div class="profile-stat"><strong>'+(st.wins||0)+'</strong><span>Victorias</span></div><div class="profile-stat"><strong>'+rate+'%</strong><span>Victorias</span></div><div class="profile-stat"><strong>'+(st.losses||0)+'</strong><span>Derrotas</span></div><div class="profile-stat"><strong>'+(st.impostor||0)+'</strong><span>Veces impostora</span></div></div></div>';
 }
 
-// Perfiles locales persistentes: cada nombre identifica las estadísticas de esa jugadora.
-try{
-const savedPlayers=JSON.parse(localStorage.getItem('yuriPlayerNames')||'null');
-if(Array.isArray(savedPlayers)&&savedPlayers.length)$('names').value=savedPlayers.join(', ');
-}catch(e){}
-function savePlayerNames(){
-const names=$('names').value.split(',').map(x=>x.trim()).filter(Boolean);
-try{localStorage.setItem('yuriPlayerNames',JSON.stringify([...new Set(names)]))}catch(e){}
+// Las identidades de las jugadoras se obtienen de Discord, no de una lista escrita.
+async function getDiscordIdentity(){
+ const meta=currentUser?.user_metadata||{};
+ return {
+  name:meta.global_name||meta.full_name||meta.name||meta.username||currentUser?.email?.split('@')[0]||'Jugadora',
+  avatar:meta.avatar_url||meta.picture||null
+ };
 }
-$('names').addEventListener('input',savePlayerNames);
-$('names').addEventListener('change',savePlayerNames);
+function renderRoomPresence(){
+ if(!roomChannel)return;
+ const state=roomChannel.presenceState();
+ const people=Object.values(state).flat().filter((p,i,a)=>a.findIndex(x=>x.userId===p.userId)===i);
+ $('roomPlayers').innerHTML=people.map(p=>'<span class="player-chip">'+(p.avatar?'<img src="'+escapeHtml(p.avatar)+'" alt="" style="width:22px;height:22px;border-radius:50%;vertical-align:middle;margin-right:6px">':'')+escapeHtml(p.name||'Jugadora')+'</span>').join('');
+ $('lobbyStatus').textContent=people.length+' jugadora(s) conectada(s). Esperando a las demás…';
+}
+async function enterRoom(roomId,code){
+ activeRoom={id:roomId,code};
+ $('roomAccess').classList.add('hidden');$('roomLobby').classList.remove('hidden');$('activeRoomCode').textContent=code;
+ const identity=await getDiscordIdentity();
+ roomChannel=supabaseClient.channel('yuri-room-'+roomId,{config:{presence:{key:currentUser.id}}});
+ roomChannel.on('presence',{event:'sync'},renderRoomPresence);
+ const status=await new Promise(resolve=>roomChannel.subscribe(s=>{if(s==='SUBSCRIBED')resolve(s);if(s==='CHANNEL_ERROR'||s==='TIMED_OUT')resolve(s)}));
+ if(status!=='SUBSCRIBED'){$('lobbyStatus').textContent='No se pudo conectar a la sala. Probá volver a entrar.';return}
+ await roomChannel.track({userId:currentUser.id,name:identity.name,avatar:identity.avatar,onlineAt:new Date().toISOString()});
+ renderRoomPresence();
+}
+async function createOnlineRoom(){
+ if(!currentUser)return;
+ $('roomMessage').textContent='Creando sala…';
+ const identity=await getDiscordIdentity();
+ const {data,error}=await supabaseClient.rpc('yuri_create_room',{p_display_name:identity.name,p_avatar_url:identity.avatar});
+ if(error){$('roomMessage').textContent='No se pudo crear la sala: '+error.message;return}
+ const row=Array.isArray(data)?data[0]:data;
+ await enterRoom(row.room_id,row.room_code);
+}
+async function joinOnlineRoom(){
+ if(!currentUser)return;
+ const code=$('roomCodeInput').value.trim().toUpperCase();
+ if(!/^[A-F0-9]{6}$/.test(code)){$('roomMessage').textContent='Escribí un código válido de 6 caracteres.';return}
+ $('roomMessage').textContent='Buscando sala…';
+ const identity=await getDiscordIdentity();
+ const {data,error}=await supabaseClient.rpc('yuri_join_room',{p_code:code,p_display_name:identity.name,p_avatar_url:identity.avatar});
+ if(error){$('roomMessage').textContent=error.message;return}
+ const row=Array.isArray(data)?data[0]:data;
+ await enterRoom(row.room_id,row.room_code);
+}
+$('createRoom').onclick=createOnlineRoom;
+$('joinRoom').onclick=joinOnlineRoom;
+$('copyRoomCode').onclick=()=>{if(activeRoom)navigator.clipboard.writeText(activeRoom.code).then(()=>$('copyRoomCode').textContent='¡Copiado!').catch(()=>$('lobbyStatus').textContent='Código: '+activeRoom.code)};
+$('leaveRoom').onclick=async()=>{
+ if(roomChannel){await roomChannel.untrack();await supabaseClient.removeChannel(roomChannel);roomChannel=null}
+ if(activeRoom){await supabaseClient.rpc('yuri_leave_room',{p_room_id:activeRoom.id});activeRoom=null}
+ $('roomLobby').classList.add('hidden');$('roomAccess').classList.remove('hidden');
+};
 $('openRanking').onclick=()=>{if(!currentUser){alert('Primero iniciá sesión con Discord.');return}$('setup').classList.add('hidden');$('profiles').classList.remove('hidden');renderProfiles()};
 $('closeProfiles').onclick=()=>{if(!currentUser)return;$('profiles').classList.add('hidden');$('setup').classList.remove('hidden')};
 $('start').onclick=start;

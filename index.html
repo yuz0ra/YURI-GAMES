@@ -125,7 +125,22 @@ function renderAuth(user){
   cloudReady=false;cloudStats=null;
   $('setup').classList.add('hidden');$('profiles').classList.add('hidden');$('game').classList.add('hidden');$('roomAccess').classList.add('hidden');$('roomLobby').classList.add('hidden');
   authControls.classList.remove("hidden");
-  authControls.innerHTML='<a class="btn secondary auth-btn" id="discordLogin" href="https://wzedztbcjbonjetgpgjl.supabase.co/auth/v1/authorize?provider=discord&redirect_to=https%3A%2F%2Fyuz0ra.github.io%2FYURI-GAMES%2F&apikey=sb_publishable_VkT7WXTOM96s48GDD1h26Q_mEaSrjl">✦ Entrar con Discord ✦</a>';
+  authControls.innerHTML='<button class="btn secondary auth-btn" id="discordLogin" type="button">✦ Entrar con Discord ✦</button>';
+  $('discordLogin').onclick=async()=>{
+   const button=$('discordLogin');
+   button.disabled=true;button.textContent='Conectando con Discord…';
+   try{
+    const {error}=await supabaseClient.auth.signInWithOAuth({
+     provider:'discord',
+     options:{redirectTo:'https://yuz0ra.github.io/YURI-GAMES/'}
+    });
+    if(error)throw error;
+   }catch(error){
+    console.error('Error al iniciar sesión con Discord:',error);
+    alert('No se pudo iniciar sesión con Discord: '+(error.message||'Error desconocido'));
+    button.disabled=false;button.textContent='✦ Entrar con Discord ✦';
+   }
+  };
   return;
  }
  const meta=currentUser.user_metadata||{};

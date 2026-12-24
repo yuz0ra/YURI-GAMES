@@ -59,7 +59,7 @@ footer{text-align:center;color:#927fa8;font-size:11px;letter-spacing:2px;margin-
 <div class="field"><label for="category">Categoría</label><select id="category"><option value="Yuri">Yuri / GL</option><option value="Personajes">Personajes</option><option value="Anime">Anime</option><option value="Videojuegos">Videojuegos</option><option value="Fantasía">Fantasía</option></select></div>
 <div class="field"><label for="difficulty">Dificultad de la pista secreta</label><select id="difficulty"><option value="Fácil">Fácil</option><option value="Normal" selected>Normal</option><option value="Difícil">Difícil</option></select></div>
 </div><p class="note" style="grid-column:1/-1">La lista y la cantidad se toman de las cuentas que entraron a esta sala.</p>
-<div class="actions"><button class="btn primary wide" id="start">Comenzar partida ✦</button><button class="btn secondary wide" id="openRanking" type="button">♛ Ranking y perfiles</button></div><p class="note">La sala online ya identifica a las participantes por Discord. La sincronización de roles y turnos entre dispositivos es el siguiente paso.</p></section>
+<div class="actions"><button class="btn primary wide" id="start">Comenzar partida ✦</button><button class="btn secondary wide" id="openRanking" type="button">♛ Ranking y perfiles</button></div><p class="note">La partida se juega desde el dispositivo de cada participante. Los roles, pistas y votos se sincronizan por sala.</p></section>
 <section id="profiles" class="panel hidden"><h2>♛ Salón de la fama</h2><p class="note">Ranking y perfiles guardados en este navegador.</p><div id="rankingList" class="ranking-list"></div><div id="profileDetail"></div><div class="actions"><button class="btn secondary" id="closeProfiles">Volver</button></div></section>
 <section id="game" class="panel hidden" aria-live="polite"><div class="status" id="phase"></div><h2 id="heading"></h2><div id="content"></div><div class="actions" id="gameActions"></div></section>
 <footer>✦ HECHO PARA LAS AMANTES DEL YURI ✦</footer></main>
@@ -150,41 +150,79 @@ const words={
 const $=id=>document.getElementById(id);let players=[],secret='',hint='',impostors=[],index=0,votes={},selected=-1,stage='';let clues=[],tieSurvived=false;
 function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
 function show(phase,title,html,buttons){$('phase').textContent=phase;$('heading').textContent=title;$('content').innerHTML=html;$('gameActions').innerHTML='';buttons.forEach(([label,fn,cls='primary'])=>{let b=document.createElement('button');b.className='btn '+cls;b.textContent=label;b.onclick=fn;$('gameActions').append(b)});$('setup').classList.add('hidden');$('game').classList.remove('hidden')}
-function start(){if(!currentUser){alert("Primero tenés que iniciar sesión con Discord para preparar una partida.");renderAuth(null);return}if(!activeRoom){alert("Primero creá o uníte a una sala online.");return}if(!roomIsHost){alert("Solo quien creó la sala puede comenzar la partida.");return}let names=roomMembers.map(m=>m.display_name);let n=names.length;if(n<3){alert("Se necesitan al menos 3 jugadoras dentro de la sala. Ahora hay "+n+": compartí el código para que entren más.");return}if(n>12){alert("La sala admite hasta 12 jugadoras.");return}players=names;let imp=Math.max(1,Math.min(n-1,Number($('impostors').value)||1));let pair=shuffle(words[$('category').value])[0];secret=pair[0];hint=pair[1];impostors=shuffle(players).slice(0,imp);index=0;clues=[];votes={};tieSurvived=false;deal()}
-function deal(){
-let p=players[index],is=impostors.includes(p),d=$('difficulty').value,clue=hint;
-if(d==='Difícil')clue=({sentimientos:'latido',poder:'trono',romance:'destino',compromiso:'alianza',mariposas:'espera',corazón:'silencio',futuro:'eternidad',ambición:'deseo',hechizo:'misterio',honor:'juramento',viñetas:'papel',música:'sonido',historia:'relato',disfraz:'identidad',decisiones:'camino',aventura:'riesgo',elección:'opción',noche:'sombra',fuego:'calor',magia:'energía',castillo:'murallas'})[hint]||hint;
-show('REPARTO SECRETO','Solo para '+p,'<div class="role-card"><div class="big-icon">🔒</div><p>No dejes que nadie más mire la pantalla.</p><button class="btn secondary" id="reveal">Revelar mi rol</button><div id="secret" class="hidden"><div class="role-word">'+(is?'SOS LA IMPOSTORA':'TU PALABRA ES')+'</div><div style="font-size:20px;color:#fff">'+(is?'Pista secreta: '+clue:secret)+'</div><p class="note">'+(is?'Disimulá y mezclate con las demás.':'Da pistas sin revelar la palabra.')+'</p></div></div>',[['Siguiente jugadora',()=>{index++;if(index<players.length)deal();else clueRound()}]]);
-const next=$('gameActions');next.classList.add('hidden');
-$('reveal').onclick=()=>{$('secret').classList.remove('hidden');$('reveal').classList.add('hidden');next.classList.remove('hidden')};
+let gameState=null,myRole=null,gameSyncChannel=null;
+function gameError(message){show('AVISO','No se pudo continuar','<p>'+escapeHtml(message)+'</p>',[['Volver a intentar',()=>syncGameState()]]);}
+async function syncGameState(){
+ if(!activeRoom||!currentUser)return;
+ const {data,error}=await supabaseClient.from('yuri_game_state').select('*').eq('room_id',activeRoom.id).maybeSingle();
+ if(error){gameError(error.message);return}
+ if(!data){$('game').classList.add('hidden');return}
+ gameState=data;
+ const {data:role}=await supabaseClient.from('yuri_private_roles').select('is_impostor,secret_word,hint').eq('room_id',activeRoom.id).eq('user_id',currentUser.id).maybeSingle();
+ myRole=role||null;
+ renderOnlineGame();
 }
-function clueRound(){
-let html='<p class="note">Cada jugadora escribe una sola palabra relacionada. No revelen la palabra secreta.</p><div class="player-list">'+players.map((p,i)=>'<span class="player-chip" id="turn-'+i+'">'+escapeHtml(p)+'</span>').join('')+'</div><div class="clue-box" id="clueBoard"><p class="note">Las pistas aparecerán aquí a medida que se envíen.</p></div><div class="field"><label id="clueLabel">Pista de '+escapeHtml(players[0])+'</label><input id="clueInput" maxlength="24" autocomplete="off" placeholder="Una sola palabra…"></div><p class="note" id="clueError"></p>';
-function refresh(){let board=$('clueBoard');board.innerHTML=clues.length?clues.map(x=>'<p>'+escapeHtml(x)+'</p>').join(''):'<p class="note">Todavía no hay pistas.</p>';$('clueLabel').textContent='Pista de '+players[clues.length];players.forEach((p,i)=>{let el=$('turn-'+i);if(el)el.style.borderColor=i===clues.length?'var(--gold)':''})}
-show('RONDA DE PISTAS','Turno de '+players[0],html,[['Guardar pista',()=>{
-let v=$('clueInput').value.trim();
-if(!v){$('clueError').textContent='Escribí una pista antes de continuar.';return}
-if(/\\s/.test(v)){$('clueError').textContent='La pista debe ser una sola palabra, sin espacios.';return}
-clues.push(players[clues.length]+': '+v);
-if(clues.length<players.length){$('clueInput').value='';$('clueError').textContent='Pista guardada. Sigue '+players[clues.length]+'.';$('heading').textContent='Turno de '+players[clues.length];refresh();$('clueInput').focus()}
-else debate()
-}]]);
-refresh();
+function subscribeGameState(){
+ if(gameSyncChannel) supabaseClient.removeChannel(gameSyncChannel);
+ gameSyncChannel=supabaseClient.channel('yuri-game-state-'+activeRoom.id)
+ .on('postgres_changes',{event:'*',schema:'public',table:'yuri_game_state',filter:'room_id=eq.'+activeRoom.id},()=>syncGameState())
+ .subscribe();
 }
-function debate(){show('DEBATE','¿Quién parece sospechosa?','<p>Hablen entre ustedes y comparen las pistas. Cuando estén listas, pasen a la votación.</p><div class="clue-box">'+clues.map(x=>'<p>'+escapeHtml(x)+'</p>').join('')+'</div>',[['Ir a votar',vote]])}
-function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function vote(){
-let voter=0,round=1,eligible=players.slice();votes={};tieSurvived=false;
-function tally(){let t={};Object.values(votes).forEach(p=>t[p]=(t[p]||0)+1);return t}
-function topVotes(t){let m=Math.max(...Object.values(t));return Object.keys(t).filter(p=>t[p]===m)}
-function next(){if(voter>=players.length){let t=tally(),top=topVotes(t);if(top.length>1&&round===1){round=2;eligible=top;voter=0;votes={};renderVote();return}if(top.length>1&&round===2)tieSurvived=true;result();return}renderVote()}
-function renderVote(){
-let current=players[voter],choices=eligible.filter(p=>p!==current);
-let intro=round===1?'Primera votación: tocá el nombre de quien sospechás.':'Desempate: solo podés elegir entre las jugadoras empatadas.';
-show(round===1?'VOTACIÓN SECRETA':'SEGUNDA VOTACIÓN','Vota: '+current,'<p>'+intro+'</p><div class="vote-list">'+choices.map(p=>'<button class="vote" data-name="'+p.replace(/"/g,'&quot;')+'">'+escapeHtml(p)+'</button>').join('')+'</div><p class="note">Al tocar un nombre, tu voto queda registrado en secreto y pasa el turno.</p>',[]);
-document.querySelectorAll('.vote').forEach(btn=>btn.onclick=()=>{votes[current]=btn.dataset.name;voter++;next()});
+async function start(){
+ if(!currentUser||!activeRoom||!roomIsHost)return;
+ const n=roomMembers.length;
+ if(n<3||n>12){alert('Se necesitan entre 3 y 12 jugadoras.');return}
+ const pair=shuffle(words[$('category').value])[0];
+ const impostorCount=Math.max(1,Math.min(n-1,Number($('impostors').value)||1));
+ $('start').disabled=true;$('start').textContent='Preparando…';
+ const {error}=await supabaseClient.rpc('yuri_start_room',{p_room_id:activeRoom.id,p_secret_word:pair[0],p_hint:pair[1],p_impostor_count:impostorCount});
+ if(error){alert('No se pudo comenzar: '+error.message);$('start').disabled=false;$('start').textContent='Comenzar partida ✦';return}
+ await supabaseClient.from('yuri_rooms').update({settings:{category:$('category').value,difficulty:$('difficulty').value,player_count:n,impostor_count:impostorCount}}).eq('id',activeRoom.id);
+ await syncGameState();
 }
-next()
+function renderOnlineGame(){
+ if(!gameState)return;
+ const names=id=>roomMembers.find(m=>m.user_id===id)?.display_name||'Jugadora';
+ const phase=gameState.phase;
+ if(phase==='role_reveal'){
+  if(!myRole){gameError('No se pudo cargar tu rol privado. Actualizá la página o volvé a entrar.');return}
+  const acknowledged=(gameState.acknowledged_user_ids||[]).includes(currentUser.id);
+  show('REPARTO SECRETO','Tu rol está listo', '<div class="role-card"><div class="big-icon">🔒</div><p>Solo vos podés ver esta información. No compartas tu pantalla.</p><button class="btn secondary" id="revealRole">Revelar mi rol</button><div id="privateRole" class="hidden"><div class="role-word">'+(myRole.is_impostor?'SOS LA IMPOSTORA':'TU PALABRA ES')+'</div><div style="font-size:22px;color:#fff">'+escapeHtml(myRole.is_impostor?'Pista: '+myRole.hint:myRole.secret_word)+'</div><p class="note">'+(myRole.is_impostor?'Disimulá y mezclate con las demás.':'Da pistas sin revelar la palabra.')+'</p></div></div><p class="note">'+(acknowledged?'Ya confirmaste tu rol. Esperando a las demás…':'Después de mirar tu rol, confirmá para que comience la ronda.')+'</p>',[]);
+  const reveal=$('revealRole'),privateRole=$('privateRole');
+  if(acknowledged){reveal.classList.add('hidden');privateRole.classList.remove('hidden')}
+  else reveal.onclick=()=>{privateRole.classList.remove('hidden');reveal.classList.add('hidden');const b=document.createElement('button');b.className='btn primary';b.textContent='Ya vi mi rol';b.onclick=async()=>{b.disabled=true;const {error}=await supabaseClient.rpc('yuri_ack_role',{p_room_id:activeRoom.id});if(error)alert(error.message);else await syncGameState()};$('gameActions').append(b)};
+  return;
+ }
+ if(phase==='clues'){
+  const clues=gameState.clues||{},mine=clues[currentUser.id];
+  const board=Object.entries(clues).map(([id,clue])=>'<p><strong>'+escapeHtml(names(id))+':</strong> '+escapeHtml(clue)+'</p>').join('');
+  const pending=roomMembers.filter(m=>!clues[m.user_id]).length;
+  const html='<p class="note">Cada jugadora envía una pista de una sola palabra. Las pistas se muestran a todas.</p><div class="clue-box">'+(board||'Todavía no hay pistas.')+'</div><p class="note">'+Object.keys(clues).length+'/'+roomMembers.length+' pistas recibidas.</p>'+(mine?'<p>Tu pista quedó registrada: <strong>'+escapeHtml(mine)+'</strong>. Esperando a las demás…':'<div class="field"><label for="onlineClue">Tu pista</label><input id="onlineClue" maxlength="24" placeholder="Una sola palabra…" autocomplete="off"></div><button class="btn primary" id="sendClue">Enviar pista</button>');
+  show('RONDA DE PISTAS','Una pista por jugadora',html,[]);
+  if(!mine)$('sendClue').onclick=async()=>{const clue=$('onlineClue').value.trim();if(!clue||/\s/.test(clue)){alert('Escribí una sola palabra, sin espacios.');return}const {error}=await supabaseClient.rpc('yuri_submit_clue',{p_room_id:activeRoom.id,p_clue:clue});if(error)alert(error.message);else await syncGameState()};
+  return;
+ }
+ if(phase==='debate'){
+  const board=Object.entries(gameState.clues||{}).map(([id,clue])=>'<p><strong>'+escapeHtml(names(id))+':</strong> '+escapeHtml(clue)+'</p>').join('');
+  show('DEBATE','¿Quién parece sospechosa?','<p>Hablen entre ustedes y comparen las pistas. Cuando estén listas, la anfitriona puede abrir la votación.</p><div class="clue-box">'+board+'</div>',roomIsHost?[['Abrir votación',async()=>{const {error}=await supabaseClient.rpc('yuri_open_voting',{p_room_id:activeRoom.id});if(error)alert(error.message);else await syncGameState()}]]:[]);
+  return;
+ }
+ if(phase==='voting'){
+  const {data:myVote}=await supabaseClient.from('yuri_game_votes').select('target_user_id').eq('room_id',activeRoom.id).eq('round_number',gameState.round_number).eq('voter_user_id',currentUser.id).maybeSingle();
+  const eligible=gameState.eligible_user_ids||[];
+  const choices=eligible.filter(id=>id!==currentUser.id);
+  const label=gameState.round_number===1?'VOTACIÓN':'DESEMPATE';
+  show(label,gameState.round_number===1?'¿Quién es la impostora?':'Última oportunidad para desempatar',myVote?'<p>Tu voto ya fue registrado en secreto. Esperando a las demás…</p><p class="note">La votación se revela cuando todas hayan votado.</p>':'<p>Tocá un nombre para votar. Tu voto será secreto.</p><div class="vote-list">'+choices.map(id=>'<button class="vote" data-id="'+id+'">'+escapeHtml(names(id))+'</button>').join('')+'</div>',[]);
+  document.querySelectorAll('[data-id]').forEach(btn=>btn.onclick=async()=>{btn.disabled=true;const {error}=await supabaseClient.rpc('yuri_submit_vote',{p_room_id:activeRoom.id,p_target_user_id:btn.dataset.id});if(error){alert(error.message);btn.disabled=false}else await syncGameState()});
+  return;
+ }
+ if(phase==='finished'){
+  const res=gameState.result||{},imps=res.impostors||[],tally=res.tally||{};
+  const detail=imps.map(x=>escapeHtml(x.display_name)).join(', ');
+  const votesText=Object.entries(tally).map(([id,count])=>escapeHtml(names(id))+' ('+count+')').join(' · ');
+  show('RESULTADO',res.caught?'¡Encontraron a la impostora!':'¡La impostora sobrevivió!','<div class="role-card reveal-card"><div class="big-icon">👑</div><p>La palabra era:</p><div class="role-word">'+escapeHtml(res.secret_word||'—')+'</div><p>Impostora(s): <strong>'+detail+'</strong></p><p>Votación: '+(votesText||'—')+'</p>'+(res.tie?'<p>El desempate terminó en empate.</p>':'')+'</div><p class="note">Tus estadísticas se guardaron en tu propia cuenta de Discord.</p>',[['Volver a la sala',()=>{ $('game').classList.add('hidden');$('roomLobby').classList.remove('hidden');}]]);
+  return;
+ }
 }
 function getStats(){return activeStats()}
 function saveStats(s){storeLocalStats(s)}
@@ -270,6 +308,8 @@ async function enterRoom(roomId,code){
  if(status!=='SUBSCRIBED'){$('lobbyStatus').textContent='No se pudo conectar a la sala. Probá volver a entrar.';return}
  await roomChannel.track({userId:currentUser.id,name:identity.name,avatar:identity.avatar});
  await refreshRoomMembers();
+ subscribeGameState();
+ await syncGameState();
 }
 async function createOnlineRoom(){
  if(!currentUser)return;
@@ -295,6 +335,7 @@ $('createRoom').onclick=createOnlineRoom;
 $('joinRoom').onclick=joinOnlineRoom;
 $('copyRoomCode').onclick=()=>{if(activeRoom)navigator.clipboard.writeText(activeRoom.code).then(()=>$('copyRoomCode').textContent='¡Copiado!').catch(()=>$('lobbyStatus').textContent='Código: '+activeRoom.code)};
 $('leaveRoom').onclick=async()=>{
+ if(gameSyncChannel){await supabaseClient.removeChannel(gameSyncChannel);gameSyncChannel=null}
  if(roomChannel){await roomChannel.untrack();await supabaseClient.removeChannel(roomChannel);roomChannel=null}
  if(activeRoom){await supabaseClient.rpc('yuri_leave_room',{p_room_id:activeRoom.id});activeRoom=null}
  roomMembers=[];roomIsHost=false;

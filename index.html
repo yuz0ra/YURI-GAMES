@@ -66,7 +66,7 @@ footer{text-align:center;color:#927fa8;font-size:11px;letter-spacing:2px;margin-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL="https://wzedztbcjbonjetgpgjl.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY="sb_publishable_VkT7WXTOM96s48GDD1h26Q_mEaSrjlL";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_VkT7WXTOM96s48GDD1h26Q_mEaSrjl";
 const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const authControls=document.getElementById("authControls");
 authControls.classList.add("hidden");
@@ -125,8 +125,7 @@ function renderAuth(user){
   cloudReady=false;cloudStats=null;
   $('setup').classList.add('hidden');$('profiles').classList.add('hidden');$('game').classList.add('hidden');$('roomAccess').classList.add('hidden');$('roomLobby').classList.add('hidden');
   authControls.classList.remove("hidden");
-  authControls.innerHTML='<button class="btn secondary auth-btn" id="discordLogin" type="button">✦ Entrar con Discord ✦</button>';
-  document.getElementById("discordLogin").addEventListener("click",async(event)=>{const b=event.currentTarget;b.disabled=true;b.textContent="Conectando con Discord…";try{if(!window.supabase||!supabaseClient?.auth)throw new Error("No se pudo cargar el servicio de inicio de sesión. Recargá la página.");const {data,error}=await supabaseClient.auth.signInWithOAuth({provider:"discord",options:{redirectTo:"https://yuz0ra.github.io/YURI-GAMES/",skipBrowserRedirect:false}});if(error)throw error;if(data?.url){window.location.assign(data.url);return;}throw new Error("Discord no devolvió el enlace de acceso. Probá recargar la página.");}catch(error){console.error("Error al iniciar sesión con Discord:",error);alert("No se pudo iniciar sesión con Discord: "+(error?.message||"Error desconocido"));b.disabled=false;b.textContent="✦ Entrar con Discord ✦";}});
+  authControls.innerHTML='<a class="btn secondary auth-btn" id="discordLogin" href="https://wzedztbcjbonjetgpgjl.supabase.co/auth/v1/authorize?provider=discord&redirect_to=https%3A%2F%2Fyuz0ra.github.io%2FYURI-GAMES%2F&apikey=sb_publishable_VkT7WXTOM96s48GDD1h26Q_mEaSrjl">✦ Entrar con Discord ✦</a>';
   return;
  }
  const meta=currentUser.user_metadata||{};

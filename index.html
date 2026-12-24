@@ -55,7 +55,7 @@ footer{text-align:center;color:#927fa8;font-size:11px;letter-spacing:2px;margin-
 <div class="field"><label for="impostors">Cantidad de impostoras</label><select id="impostors"><option>1</option><option>2</option><option>3</option></select></div>
 <div class="field"><label for="category">Categoría</label><select id="category"><option value="Yuri">Yuri / GL</option><option value="Personajes">Personajes</option><option value="Anime">Anime</option><option value="Videojuegos">Videojuegos</option><option value="Fantasía">Fantasía</option></select></div>
 <div class="field"><label for="difficulty">Dificultad de la pista secreta</label><select id="difficulty"><option value="Fácil">Fácil</option><option value="Normal" selected>Normal</option><option value="Difícil">Difícil</option></select></div>
-</div><div class="field" style="margin-top:16px"><label>Nombres de las jugadoras (separados por coma)</label><input id="names" value="Alicia, Beatriz, Celeste, Diana" placeholder="Ej.: Alicia, Beatriz, Celeste"></div>
+</div><div class="field" style="margin-top:16px"><label for="names">Jugadoras y nombres de perfil (separados por coma)</label><input id="names" value="Alicia, Beatriz, Celeste, Diana" placeholder="Ej.: Alicia, Beatriz, Celeste"><p class="note">Los nombres se guardan automáticamente en este navegador. Usá siempre el mismo nombre para conservar los puntos y el perfil.</p></div>
 <div class="actions"><button class="btn primary wide" id="start">Comenzar partida ✦</button><button class="btn secondary wide" id="openRanking" type="button">♛ Ranking y perfiles</button></div><p class="note">Esta versión funciona en un solo dispositivo: pasen la pantalla para que cada jugadora vea su rol en secreto. Las salas online llegarán en una etapa posterior.</p></section>
 <section id="profiles" class="panel hidden"><h2>♛ Salón de la fama</h2><p class="note">Ranking y perfiles guardados en este navegador.</p><div id="rankingList" class="ranking-list"></div><div id="profileDetail"></div><div class="actions"><button class="btn secondary" id="closeProfiles">Volver</button></div></section>
 <section id="game" class="panel hidden" aria-live="polite"><div class="status" id="phase"></div><h2 id="heading"></h2><div id="content"></div><div class="actions" id="gameActions"></div></section>
@@ -142,6 +142,18 @@ function showProfile(name,st){
 const rate=st.games?Math.round((st.wins||0)/st.games*100):0;
 $('profileDetail').innerHTML='<div class="profile-card"><div style="display:flex;align-items:center;gap:14px"><div class="profile-avatar">'+escapeHtml(name.trim().charAt(0).toUpperCase())+'</div><div><div class="status">Perfil de jugadora</div><h2 style="margin:4px 0">'+escapeHtml(name)+'</h2><div class="rank-meta">Miembro de YURI GAMES</div></div></div><div class="profile-stats"><div class="profile-stat"><strong>'+(st.points||0)+'</strong><span>Puntos</span></div><div class="profile-stat"><strong>'+(st.games||0)+'</strong><span>Partidas</span></div><div class="profile-stat"><strong>'+(st.wins||0)+'</strong><span>Victorias</span></div><div class="profile-stat"><strong>'+rate+'%</strong><span>Victorias</span></div><div class="profile-stat"><strong>'+(st.losses||0)+'</strong><span>Derrotas</span></div><div class="profile-stat"><strong>'+(st.impostor||0)+'</strong><span>Veces impostora</span></div></div></div>';
 }
+
+// Perfiles locales persistentes: cada nombre identifica las estadísticas de esa jugadora.
+try{
+const savedPlayers=JSON.parse(localStorage.getItem('yuriPlayerNames')||'null');
+if(Array.isArray(savedPlayers)&&savedPlayers.length)$('names').value=savedPlayers.join(', ');
+}catch(e){}
+function savePlayerNames(){
+const names=$('names').value.split(',').map(x=>x.trim()).filter(Boolean);
+try{localStorage.setItem('yuriPlayerNames',JSON.stringify([...new Set(names)]))}catch(e){}
+}
+$('names').addEventListener('input',savePlayerNames);
+$('names').addEventListener('change',savePlayerNames);
 $('openRanking').onclick=()=>{$('setup').classList.add('hidden');$('profiles').classList.remove('hidden');renderProfiles()};
 $('closeProfiles').onclick=()=>{$('profiles').classList.add('hidden');$('setup').classList.remove('hidden')};
 $('start').onclick=start;

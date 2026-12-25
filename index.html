@@ -22,6 +22,16 @@ h2{color:var(--gold);font-size:22px;margin:0 0 18px}.grid{display:grid;grid-temp
 .player-list{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0}.player-chip{border:1px solid #e5c47766;background:#ffffff0c;padding:9px 13px;border-radius:999px;font-size:13px}
 .role-card{text-align:center;padding:28px 18px;border:1px solid #e7a4cb66;background:linear-gradient(145deg,#4a2b66,#241537);border-radius:18px;margin:18px 0}.role-word{font:700 clamp(26px,5vw,42px) Cinzel;color:var(--gold);margin:14px 0}.big-icon{font-size:34px}
 .status{color:var(--pink);font-size:12px;letter-spacing:2px;text-transform:uppercase}.clue-box{padding:15px;border-radius:13px;background:#160d2d88;border:1px solid #ffffff20;margin:12px 0}
+.chat-panel{margin:18px 0;background:linear-gradient(145deg,#302044,#1d1231);border:1px solid #e5c47755;border-radius:18px;padding:18px}
+.chat-messages{height:210px;overflow-y:auto;display:flex;flex-direction:column;gap:9px;padding:10px;background:#160d2d88;border-radius:12px;border:1px solid #ffffff18}
+.chat-message{padding:9px 11px;border-radius:11px;background:#ffffff0c;overflow-wrap:anywhere}
+.chat-message strong{display:block;color:var(--gold);font-size:12px;margin-bottom:3px}
+.chat-message p{margin:0;font-size:13px;line-height:1.45}
+.chat-form{display:flex;gap:8px;margin-top:10px}
+.chat-form input{min-width:0;flex:1}
+.chat-form button{white-space:nowrap}
+@media(max-width:480px){.chat-form{flex-direction:column}.chat-form button{width:100%}}
+
 .vote-list{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.vote{padding:14px;border:1px solid #e5c47766;border-radius:12px;background:#ffffff0c;color:white;cursor:pointer;font:600 14px 'DM Sans'}.vote.selected{background:#e7a4cb33;border-color:var(--pink);color:#ffe1f2}
 footer{text-align:center;color:#927fa8;font-size:11px;letter-spacing:2px;margin-top:34px}
 @media(max-width:600px){main{margin-top:30px}.grid,.vote-list{grid-template-columns:1fr}header{padding:18px}.header-tag{font-size:9px}}
@@ -53,6 +63,7 @@ footer{text-align:center;color:#927fa8;font-size:11px;letter-spacing:2px;margin-
 <section class="hero"><div class="crest">♕</div><div class="eyebrow">Un juego de misterio y alianzas</div><h1>YURI <em>IMPOSTOR</em></h1><p class="subtitle">Entre secretos y sospechas… descubrí quién oculta la verdad. ¿Podrás encontrar a quien está impostando?</p><div class="auth-area auth-entry"><div id="authControls"><button class="btn secondary auth-btn" id="discordLogin" type="button">✦ Entrar con Discord ✦</button></div></div></section>
 <section id="roomAccess" class="panel hidden"><h2>✧ Jugar online</h2><p class="note">Creá una sala o ingresá el código que te compartió otra persona. Cada participante debe entrar con Discord.</p><div class="actions"><button class="btn primary wide" id="createRoom" type="button">Crear sala ✦</button></div><div class="field" style="margin-top:16px"><label for="roomCodeInput">Código de sala</label><input id="roomCodeInput" maxlength="6" placeholder="Ej.: A1B2C3" autocomplete="off"></div><div class="actions"><button class="btn secondary wide" id="joinRoom" type="button">Unirme a una sala</button></div><p class="note" id="roomMessage"></p></section>
 <section id="roomLobby" class="panel hidden"><h2>♛ Sala de juego</h2><p class="note">Compartí este código con las demás personas para que se unan.</p><div class="role-card"><div class="status">Código de sala</div><div class="role-word" id="activeRoomCode">------</div><button class="btn secondary" id="copyRoomCode" type="button">Copiar código</button></div><h3>Participantes conectados</h3><div id="roomPlayers" class="player-list"></div><p class="note" id="lobbyStatus">Esperando a las demás…</p><div class="actions"><button class="btn secondary" id="leaveRoom" type="button">Salir de la sala</button></div></section>
+<section id="roomChat" class="chat-panel hidden"><h3 style="margin:0 0 12px;color:var(--gold)">✧ Chat de la sala</h3><div id="chatMessages" class="chat-messages" aria-live="polite"><p class="note">Cargando mensajes…</p></div><form id="chatForm" class="chat-form"><input id="chatInput" maxlength="300" placeholder="Escribí un mensaje…" autocomplete="off" aria-label="Mensaje del chat"><button class="btn primary" id="chatSend" type="submit">Enviar</button></form><p class="note" id="chatStatus">Los mensajes solo se comparten con participantes de esta sala.</p></section>
 <section id="setup" class="panel hidden"><h2>✧ Preparar partida</h2><div class="grid">
 <div class="field"><label for="count">Participantes en la sala</label><input id="count" type="number" min="3" max="12" value="1" disabled></div>
 <div class="field"><label for="impostors">Cantidad de personas impostoras</label><select id="impostors"><option>1</option><option>2</option><option>3</option></select></div>
@@ -79,7 +90,8 @@ try{
 }
 // El acceso permanece visible mientras se comprueba la sesión.
 let currentUser=null, cloudStats=null, cloudReady=false;
-let activeRoom=null, roomChannel=null, roomMembers=[], roomIsHost=false;
+let activeRoom=null, roomChannel=null, roomMembers=[], roomIsHost=false, chatChannel=null;
+const seenChatMessages=new Set();
 const statsKey='yuriImpostorStats';
 const pendingKey=id=>'yuriPendingStats_'+id;
 function localStats(){try{return JSON.parse(localStorage.getItem(statsKey)||'{}')}catch(e){return {}}}
@@ -342,6 +354,44 @@ async function getDiscordIdentity(){
  const meta=currentUser?.user_metadata||{};
  return {name:meta.global_name||meta.full_name||meta.name||meta.username||currentUser?.email?.split('@')[0]||'Participante',avatar:meta.avatar_url||meta.picture||null};
 }
+function appendChatMessage(row){
+ if(!row||seenChatMessages.has(row.id))return;
+ seenChatMessages.add(row.id);
+ const box=$('chatMessages'),empty=box.querySelector('[data-empty]');
+ if(empty)empty.remove();
+ const member=roomMembers.find(m=>m.user_id===row.user_id);
+ const name=member?.display_name||(row.user_id===currentUser?.id?'Vos':'Participante');
+ const item=document.createElement('div');item.className='chat-message';
+ const author=document.createElement('strong');author.textContent=name;
+ const message=document.createElement('p');message.textContent=row.message;
+ item.append(author,message);box.append(item);box.scrollTop=box.scrollHeight;
+}
+async function startRoomChat(){
+ if(!activeRoom||!currentUser)return;
+ $('roomChat').classList.remove('hidden');
+ $('chatMessages').innerHTML='<p class="note" data-empty>Cargando mensajes…</p>';
+ seenChatMessages.clear();
+ const {data,error}=await supabaseClient.from('yuri_chat_messages').select('id,user_id,message,created_at').eq('room_id',activeRoom.id).order('created_at',{ascending:true}).limit(60);
+ if(error){$('chatStatus').textContent='No se pudo cargar el chat: '+error.message;return}
+ $('chatMessages').innerHTML='';
+ (data||[]).forEach(appendChatMessage);
+ if(!(data||[]).length)$('chatMessages').innerHTML='<p class="note" data-empty>Todavía no hay mensajes. ¡Iniciá la conversación!</p>';
+ if(chatChannel)await supabaseClient.removeChannel(chatChannel);
+ chatChannel=supabaseClient.channel('yuri-chat-'+activeRoom.id)
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'yuri_chat_messages',filter:'room_id=eq.'+activeRoom.id},payload=>appendChatMessage(payload.new))
+  .subscribe(status=>{$('chatStatus').textContent=status==='SUBSCRIBED'?'Chat conectado · Solo lo ve esta sala.':status==='CHANNEL_ERROR'?'No se pudo conectar el chat. Revisá tu conexión.':'Conectando el chat…'});
+}
+async function sendRoomChatMessage(event){
+ event.preventDefault();
+ if(!activeRoom||!currentUser)return;
+ const input=$('chatInput'),message=input.value.trim();
+ if(!message)return;
+ $('chatSend').disabled=true;
+ const {error}=await supabaseClient.from('yuri_chat_messages').insert({room_id:activeRoom.id,user_id:currentUser.id,message});
+ $('chatSend').disabled=false;
+ if(error){$('chatStatus').textContent='No se pudo enviar: '+error.message;return}
+ input.value='';input.focus();
+}
 function renderRoomMembers(){
  const online=new Set();
  if(roomChannel)Object.values(roomChannel.presenceState()).flat().forEach(p=>online.add(p.userId));
@@ -375,6 +425,7 @@ async function enterRoom(roomId,code){
  if(status!=='SUBSCRIBED'){$('lobbyStatus').textContent='No se pudo conectar a la sala. Probá volver a entrar.';return}
  await roomChannel.track({userId:currentUser.id,name:identity.name,avatar:identity.avatar});
  await refreshRoomMembers();
+ await startRoomChat();
  subscribeGameState();
  await syncGameState();
 }
@@ -402,6 +453,8 @@ $('createRoom').onclick=createOnlineRoom;
 $('joinRoom').onclick=joinOnlineRoom;
 $('copyRoomCode').onclick=()=>{if(activeRoom)navigator.clipboard.writeText(activeRoom.code).then(()=>$('copyRoomCode').textContent='¡Copiado!').catch(()=>$('lobbyStatus').textContent='Código: '+activeRoom.code)};
 $('leaveRoom').onclick=async()=>{
+ if(chatChannel){await supabaseClient.removeChannel(chatChannel);chatChannel=null}
+ $('roomChat').classList.add('hidden');
  if(gameSyncChannel){await supabaseClient.removeChannel(gameSyncChannel);gameSyncChannel=null}
  if(roomChannel){await roomChannel.untrack();await supabaseClient.removeChannel(roomChannel);roomChannel=null}
  if(activeRoom){await supabaseClient.rpc('yuri_leave_room',{p_room_id:activeRoom.id});activeRoom=null}
@@ -411,4 +464,5 @@ $('leaveRoom').onclick=async()=>{
 $('openRanking').onclick=()=>{if(!currentUser){alert('Primero iniciá sesión con Discord.');return}$('setup').classList.add('hidden');$('profiles').classList.remove('hidden');renderProfiles()};
 $('closeProfiles').onclick=()=>{if(!currentUser)return;$('profiles').classList.add('hidden');$('setup').classList.remove('hidden')};
 $('start').onclick=start;
+$('chatForm').addEventListener('submit',sendRoomChatMessage);
 </script></body></html>

@@ -72,7 +72,7 @@ let supabaseClient=null;
 let supabaseLoadError=null;
 try{
  if(!window.supabase||typeof window.supabase.createClient!=="function")throw new Error("No se pudo cargar la biblioteca de conexión.");
- supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
+ supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{flowType:"pkce",detectSessionInUrl:false,persistSession:true,autoRefreshToken:true}});
 }catch(error){
  supabaseLoadError=error;
  console.error("Error al preparar el inicio de sesión:",error);
@@ -167,7 +167,29 @@ authControls.addEventListener("click",async(event)=>{
 });
 if(supabaseClient){
  supabaseClient.auth.onAuthStateChange((_event,session)=>renderAuth(session?.user||null));
- supabaseClient.auth.getSession().then(({data,error})=>{if(error){console.error("No se pudo recuperar la sesión:",error);renderAuth(null);return;}renderAuth(data.session?.user||null);}).catch(error=>{console.error("No se pudo comprobar la sesión:",error);renderAuth(null);});
+ (async()=>{
+  try{
+   const params=new URLSearchParams(window.location.search);
+   const code=params.get("code");
+   if(code){
+    const {data,error}=await supabaseClient.auth.exchangeCodeForSession(code);
+    if(error)throw error;
+    window.history.replaceState({},document.title,window.location.pathname);
+    renderAuth(data.session?.user||null);
+    return;
+   }
+   const callbackError=params.get("error_description")||params.get("error");
+   if(callbackError)throw new Error(callbackError);
+   const {data,error}=await supabaseClient.auth.getSession();
+   if(error)throw error;
+   renderAuth(data.session?.user||null);
+  }catch(error){
+   console.error("No se pudo completar el regreso de Discord:",error);
+   renderAuth(null);
+   const message=String(error?.message||error);
+   authControls.insertAdjacentHTML("beforeend",'<p class="note" role="alert">No se pudo completar el inicio de sesión: '+escapeHtml(message)+'</p>');
+  }
+ })();
 }else{
  renderAuth(null);
 }

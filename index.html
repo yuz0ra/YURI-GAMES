@@ -67,7 +67,7 @@ footer{text-align:center;color:#927fa8;font-size:11px;letter-spacing:2px;margin-
 <section id="setup" class="panel hidden"><h2>✧ Preparar partida</h2><div class="grid">
 <div class="field"><label for="count">Participantes en la sala</label><input id="count" type="number" min="3" max="12" value="1" disabled></div>
 <div class="field"><label for="impostors">Cantidad de personas impostoras</label><select id="impostors"><option>1</option><option>2</option><option>3</option></select></div>
-<div class="field"><label for="category">Categoría</label><select id="category"><option value="Yuri">Yuri / GL</option><option value="Personajes">Personajes</option><option value="Anime">Anime</option><option value="Videojuegos">Videojuegos</option><option value="Fantasía">Fantasía</option></select></div>
+<div class="field"><label for="category">Categoría</label><select id="category"><option value="MANGA">MANGA</option></select></div>
 <div class="field"><label for="difficulty">Dificultad de la pista secreta</label><select id="difficulty"><option value="Fácil">Fácil</option><option value="Normal" selected>Normal</option><option value="Difícil">Difícil</option></select></div>
 </div><p class="note" id="setupNotice" style="grid-column:1/-1">La lista y la cantidad se toman de las cuentas que entraron a esta sala.</p>
 <div class="actions"><button class="btn primary wide" id="start">Comenzar partida ✦</button><button class="btn secondary wide" id="openRanking" type="button">♛ Ranking y perfiles</button></div><p class="note">La partida se juega desde el dispositivo de cada participante. Los roles, pistas y votos se sincronizan por sala.</p></section>
@@ -206,11 +206,408 @@ if(supabaseClient){
  renderAuth(null);
 }
 const words={
-'Yuri':[['Confesión','sentimientos'],['Primer beso','romance'],['Novias','compromiso'],['Cita','mariposas'],['Celos','corazón'],['Promesa','futuro']],
-'Personajes':[['Emperatriz','poder'],['Princesa','realeza'],['Villana','ambición'],['Bruja','hechizo'],['Caballera','honor']],
-'Anime':[['Manga','viñetas'],['Opening','música'],['Protagonista','historia'],['Cosplay','disfraz']],
-'Videojuegos':[['Visual novel','decisiones'],['RPG','aventura'],['Otome','romance'],['Ruta secreta','elección']],
-'Fantasía':[['Vampira','noche'],['Dragón','fuego'],['Hechizo','magia'],['Reino','castillo']]
+'MANGA':[
+  [
+    "Bloom Into You",
+    "Yuri / GL"
+  ],
+  [
+    "Citrus",
+    "Yuri / GL"
+  ],
+  [
+    "Citrus+",
+    "Yuri / GL"
+  ],
+  [
+    "Girl Friends",
+    "Yuri / GL"
+  ],
+  [
+    "Aoi Hana",
+    "Yuri / GL"
+  ],
+  [
+    "Sakura Trick",
+    "Yuri / GL"
+  ],
+  [
+    "Kase-san and…",
+    "Yuri / GL"
+  ],
+  [
+    "Whisper Me a Love Song",
+    "Yuri / GL"
+  ],
+  [
+    "Adachi and Shimamura",
+    "Yuri / GL"
+  ],
+  [
+    "Can't Defy the Lonely Girl",
+    "Yuri / GL"
+  ],
+  [
+    "The Summer You Were There",
+    "Yuri / GL"
+  ],
+  [
+    "How Do We Relationship?",
+    "Yuri / GL"
+  ],
+  [
+    "Doughnuts Under a Crescent Moon",
+    "Yuri / GL"
+  ],
+  [
+    "Even Though We're Adults",
+    "Yuri / GL"
+  ],
+  [
+    "Cheerful Amnesia",
+    "Yuri / GL"
+  ],
+  [
+    "Still Sick",
+    "Yuri / GL"
+  ],
+  [
+    "If I Could Reach You",
+    "Yuri / GL"
+  ],
+  [
+    "Hello, Melancholic!",
+    "Yuri / GL"
+  ],
+  [
+    "Futaribeya",
+    "Yuri / GL"
+  ],
+  [
+    "Yuru Yuri",
+    "Yuri / GL"
+  ],
+  [
+    "Netsuzou Trap",
+    "Yuri / GL"
+  ],
+  [
+    "Murciélago",
+    "Yuri / GL"
+  ],
+  [
+    "Gunjo",
+    "Yuri / GL"
+  ],
+  [
+    "Octave",
+    "Yuri / GL"
+  ],
+  [
+    "Hana ni Arashi",
+    "Yuri / GL"
+  ],
+  [
+    "Anemone Is in Heat",
+    "Yuri / GL"
+  ],
+  [
+    "The Moon on a Rainy Night",
+    "Yuri / GL"
+  ],
+  [
+    "Our Teachers Are Dating!",
+    "Yuri / GL"
+  ],
+  [
+    "She Loves to Cook, and She Loves to Eat",
+    "Yuri / GL"
+  ],
+  [
+    "The Two of Them Are Pretty Much Like This",
+    "Yuri / GL"
+  ],
+  [
+    "Failed Princesses",
+    "Yuri / GL"
+  ],
+  [
+    "Monologue Woven for You",
+    "Yuri / GL"
+  ],
+  [
+    "Lonely Girl ni Sakaraenai",
+    "Yuri / GL"
+  ],
+  [
+    "Kimi ga Shinu made Koi wo Shitai",
+    "Yuri / GL"
+  ],
+  [
+    "Roll Over and Die",
+    "Yuri / GL"
+  ],
+  [
+    "I Married My Best Friend to Shut My Parents Up",
+    "Yuri / GL"
+  ],
+  [
+    "The Conditions of Paradise",
+    "Yuri / GL"
+  ],
+  [
+    "Goodbye, My Rose Garden",
+    "Yuri / GL"
+  ],
+  [
+    "Even If It Was Just Once, I Regret It",
+    "Yuri / GL"
+  ],
+  [
+    "The Ends of a Dream",
+    "Yuri / GL"
+  ],
+  [
+    "The Feelings We All Must Endure",
+    "Yuri / GL"
+  ],
+  [
+    "The Witches' Marriage",
+    "Yuri / GL"
+  ],
+  [
+    "The Magical Revolution of the Reincarnated Princess and the Genius Young Lady",
+    "Yuri / GL"
+  ],
+  [
+    "I Favor the Villainess",
+    "Yuri / GL"
+  ],
+  [
+    "The Executioner and Her Way of Life",
+    "Yuri / GL"
+  ],
+  [
+    "Yuri Is My Job!",
+    "Yuri / GL"
+  ],
+  [
+    "Vampeerz",
+    "Yuri / GL"
+  ],
+  [
+    "Scarlet",
+    "Yuri / GL"
+  ],
+  [
+    "Shinozaki-san Ki wo Ota Shika ni!",
+    "Yuri / GL"
+  ],
+  [
+    "Kisses, Sighs, and Cherry Blossom Pink",
+    "Yuri / GL"
+  ],
+  [
+    "The Last Uniform",
+    "Yuri / GL"
+  ],
+  [
+    "Prism",
+    "Yuri / GL"
+  ],
+  [
+    "Blue Friend",
+    "Yuri / GL"
+  ],
+  [
+    "Hino-san no Baka",
+    "Yuri / GL"
+  ],
+  [
+    "Handsome Girl and Sheltered Girl",
+    "Yuri / GL"
+  ],
+  [
+    "Our Wonderful Days",
+    "Yuri / GL"
+  ],
+  [
+    "If We Leave on the Dot",
+    "Yuri / GL"
+  ],
+  [
+    "The Blue Star on That Day",
+    "Yuri / GL"
+  ],
+  [
+    "A Love Letter for the Marching Puppy",
+    "Yuri / GL"
+  ],
+  [
+    "An Aside Told to You",
+    "Yuri / GL"
+  ],
+  [
+    "The Girlfriend Project",
+    "Yuri / GL"
+  ],
+  [
+    "The Sheep Princess in Wolf's Clothing",
+    "Yuri / GL"
+  ],
+  [
+    "The Fed-Up Office Lady Wants to Serve the Villainess",
+    "Yuri / GL"
+  ],
+  [
+    "The Vexations of a Shut-In Vampire Princess",
+    "Yuri / GL"
+  ],
+  [
+    "I Don't Know Which Is Love",
+    "Yuri / GL"
+  ],
+  [
+    "There's No Freaking Way I'll Be Your Lover! Unless…",
+    "Yuri / GL"
+  ],
+  [
+    "The Guy She Was Interested in Wasn't a Guy at All",
+    "Yuri / GL"
+  ],
+  [
+    "The Greenhouse",
+    "Yuri / GL"
+  ],
+  [
+    "A Monster Wants to Eat Me",
+    "Yuri / GL"
+  ],
+  [
+    "The Ends of the World",
+    "Yuri / GL"
+  ],
+  [
+    "A Kiss and a White Lily for Her",
+    "Yuri / GL"
+  ],
+  [
+    "Secret of the Princess",
+    "Yuri / GL"
+  ],
+  [
+    "Tadokoro-san",
+    "Yuri / GL"
+  ],
+  [
+    "Fu-Fu",
+    "Yuri / GL"
+  ],
+  [
+    "Shoujo Holic",
+    "Yuri / GL"
+  ],
+  [
+    "Hana to Hoshi",
+    "Yuri / GL"
+  ],
+  [
+    "Kimi Koi Limit",
+    "Yuri / GL"
+  ],
+  [
+    "Pure Water Adolescence",
+    "Yuri / GL"
+  ],
+  [
+    "Rainbows After Storms",
+    "Yuri / GL"
+  ],
+  [
+    "A Yuri Story About a Girl Who Insists It's Impossible for Two Girls to Get Together Completely Falling Within 100 Days",
+    "Yuri / GL"
+  ],
+  [
+    "The Villainess and the Woman Who Would Do Anything for the Sake of Love",
+    "Yuri / GL"
+  ],
+  [
+    "The Princess of Sylph",
+    "Yuri / GL"
+  ],
+  [
+    "Kotonoha",
+    "Yuri / GL"
+  ],
+  [
+    "Strawberry Shake Sweet",
+    "Yuri / GL"
+  ],
+  [
+    "Éclair",
+    "Yuri / GL"
+  ],
+  [
+    "Éclair Blanche",
+    "Yuri / GL"
+  ],
+  [
+    "Éclair Rouge",
+    "Yuri / GL"
+  ],
+  [
+    "Yuri Natsu",
+    "Yuri / GL"
+  ],
+  [
+    "Yuri Tama: From Third Wheel to Trifecta",
+    "Yuri / GL"
+  ],
+  [
+    "Whispered Words",
+    "Yuri / GL"
+  ],
+  [
+    "Strawberry Fields Once Again",
+    "Yuri / GL"
+  ],
+  [
+    "A Tropical Fish Yearns for Snow",
+    "Yuri / GL"
+  ],
+  [
+    "Kiss and White Lily for My Dearest Girl",
+    "Yuri / GL"
+  ],
+  [
+    "The Two Lions",
+    "Yuri / GL"
+  ],
+  [
+    "The Summer That You Were There: Extra Stories",
+    "Yuri / GL"
+  ],
+  [
+    "The Girl I Want Is So Handsome!",
+    "Yuri / GL"
+  ],
+  [
+    "The Conditions of Paradise: Azure Dreams",
+    "Yuri / GL"
+  ],
+  [
+    "The Conditions of Paradise: Our First Time",
+    "Yuri / GL"
+  ],
+  [
+    "The Sheep Princess in Wolf's Clothing: Short Stories",
+    "Yuri / GL"
+  ],
+  [
+    "Futari Escape",
+    "Yuri / GL"
+  ]
+]
 };
 function $(id){return document.getElementById(id)}
 function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}let players=[],secret='',hint='',impostors=[],index=0,votes={},selected=-1,stage='';let clues=[],tieSurvived=false;

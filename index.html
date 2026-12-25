@@ -254,7 +254,7 @@ async function renderOnlineGame(){
  if(phase==='role_reveal'){
   if(!myRole){gameError('No se pudo cargar tu rol privado. Actualizá la página o volvé a entrar.');return}
   const acknowledged=(gameState.acknowledged_user_ids||[]).includes(currentUser.id);
-  show('REPARTO SECRETO','Tu rol está listo', '<div class="role-card"><div class="big-icon">🔒</div><p>Solo vos podés ver esta información. No compartas tu pantalla.</p><button class="btn secondary" id="revealRole">Revelar mi rol</button><div id="privateRole" class="hidden"><div class="role-word">'+(myRole.is_impostor?'SOS QUIEN IMPROVISA EL ENGAÑO':'TU PALABRA ES')+'</div><div style="font-size:22px;color:#fff">'+escapeHtml(myRole.is_impostor?'Pista: '+myRole.hint:myRole.secret_word)+'</div><p class="note">'+(myRole.is_impostor?'Disimulá y mezclate con las demás.':'Da pistas sin revelar la palabra.')+'</p></div></div><p class="note">'+(acknowledged?'Ya confirmaste tu rol. Esperando a las demás…':'Después de mirar tu rol, confirmá para que comience la ronda.')+'</p>',[]);
+  show('REPARTO SECRETO','Tu rol está listo', '<div class="role-card"><div class="big-icon">🔒</div><p>Solo vos podés ver esta información. No compartas tu pantalla.</p><button class="btn secondary" id="revealRole">Revelar mi rol</button><div id="privateRole" class="hidden"><div class="role-word">'+(myRole.is_impostor?'SOS QUIEN IMPROVISA EL ENGAÑO':'TU PALABRA ES')+'</div><div style="font-size:22px;color:#fff">'+escapeHtml(myRole.is_impostor?'Tu pista: '+myRole.hint:myRole.secret_word)+'</div><p class="note">'+(myRole.is_impostor?'Disimulá y mezclate con las demás.':'Da pistas sin revelar la palabra.')+'</p></div></div><p class="note">'+(acknowledged?'Ya confirmaste tu rol. Esperando a las demás…':'Después de mirar tu rol, confirmá para que comience la ronda.')+'</p>',[]);
   const reveal=$('revealRole'),privateRole=$('privateRole');
   if(acknowledged){reveal.classList.add('hidden');privateRole.classList.remove('hidden')}
   else reveal.onclick=()=>{privateRole.classList.remove('hidden');reveal.classList.add('hidden');const b=document.createElement('button');b.className='btn primary';b.textContent='Ya vi mi rol';b.onclick=async()=>{b.disabled=true;const {error}=await supabaseClient.rpc('yuri_ack_role',{p_room_id:activeRoom.id});if(error)alert(error.message);else await syncGameState()};$('gameActions').append(b)};
@@ -287,7 +287,7 @@ async function renderOnlineGame(){
   const res=gameState.result||{},imps=res.impostors||[],tally=res.tally||{};
   const detail=imps.map(x=>escapeHtml(x.display_name)).join(', ');
   const votesText=Object.entries(tally).map(([id,count])=>escapeHtml(names(id))+' ('+count+')').join(' · ');
-  show('RESULTADO',res.caught?'¡Descubrieron a quien estaba impostando!':'¡Quien estaba impostando logró sobrevivir!','<div class="role-card reveal-card"><div class="big-icon">👑</div><p>La palabra era:</p><div class="role-word">'+escapeHtml(res.secret_word||'—')+'</div><p>Impostora(s): <strong>'+detail+'</strong></p><p>Votación: '+(votesText||'—')+'</p>'+(res.tie?'<p>El desempate terminó en empate.</p>':'')+'</div><p class="note">Tus estadísticas se guardaron en tu propia cuenta de Discord.</p>',[['Volver a la sala',()=>{ $('game').classList.add('hidden');$('roomLobby').classList.remove('hidden');if(roomIsHost)$('setup').classList.remove('hidden');}]]);
+  show('RESULTADO',res.caught?'¡Descubrieron a quien estaba impostando!':'¡Quien estaba impostando logró sobrevivir!','<div class="role-card reveal-card"><div class="big-icon">👑</div><p>La palabra era:</p><div class="role-word">'+escapeHtml(res.secret_word||'—')+'</div><p>Persona(s) impostora(s): <strong>'+detail+'</strong></p><p>Votación: '+(votesText||'—')+'</p>'+(res.tie?'<p>El desempate terminó en empate.</p>':'')+'</div><p class="note">Tus estadísticas se guardaron en tu propia cuenta de Discord.</p>',[['Volver a la sala',()=>{ $('game').classList.add('hidden');$('roomLobby').classList.remove('hidden');if(roomIsHost)$('setup').classList.remove('hidden');}]]);
   return;
  }
 }
@@ -297,7 +297,7 @@ async function result(){
 let tally={};Object.values(votes).forEach(p=>tally[p]=(tally[p]||0)+1);
 let max=Math.max(0,...Object.values(tally)),top=Object.keys(tally).filter(p=>tally[p]===max);
 let caught=!tieSurvived&&top.length===1&&impostors.includes(top[0]);
-let win=caught?'¡Ganaron las demás jugadoras!':'¡Quien estaba impostando logró sobrevivir!';
+let win=caught?'¡Ganó el resto del equipo!':'¡Quien estaba impostando logró sobrevivir!';
 let stats=getStats(),roundRows=[];
 players.forEach(p=>{
 let isImp=impostors.includes(p),votedCorrectly=isImp?false:impostors.includes(votes[p]);
@@ -317,10 +317,10 @@ if(currentUser){
  }
  if(Object.keys(pending).length){let queued={};try{queued=JSON.parse(localStorage.getItem(pendingKey(currentUser.id))||'{}')}catch(e){}Object.entries(pending).forEach(([n,d])=>{const p=queued[n]||{points:0,games:0,wins:0,losses:0,impostor:0,correctVotes:0};Object.keys(d).forEach(k=>p[k]+=d[k]);queued[n]=p});localStorage.setItem(pendingKey(currentUser.id),JSON.stringify(queued));}
 }
-let detail=tieSurvived?'<p><strong>Hubo empate en la segunda votación.</strong> La impostora sobrevive.</p>':'';
+let detail=tieSurvived?'<p><strong>Hubo empate en la segunda votación.</strong> Quien estaba impostando sobrevive.</p>':'';
 let rows=roundRows.map(x=>'<tr><td>'+escapeHtml(x.name)+'</td><td>+'+x.points+'</td><td>'+x.st.points+'</td><td>'+x.st.games+'</td><td>'+x.st.wins+'</td><td>'+x.st.impostor+'</td></tr>').join('');
-let table='<div class="clue-box reveal-table" style="overflow-x:auto"><h3>Puntos de esta partida y estadísticas</h3><table style="width:100%;border-collapse:collapse;text-align:center;font-size:13px"><thead><tr><th>Participante</th><th>Ganó</th><th>Total</th><th>Partidas</th><th>Victorias</th><th>Impostora</th></tr></thead><tbody>'+rows+'</tbody></table><p class="note">+3 por ganar como equipo o sobrevivir como impostora. +1 por votar correctamente. Las estadísticas se sincronizan con tu cuenta.</p></div>';
-show('RESULTADO','Se revelan los secretos','<div class="role-card reveal-card"><div class="big-icon">👑</div><h2>'+win+'</h2>'+detail+'<p>La palabra era:</p><div class="role-word">'+escapeHtml(secret)+'</div><p>Impostora(s): <strong>'+impostors.map(escapeHtml).join(', ')+'</strong></p><p>Votación final: '+Object.entries(tally).map(([p,n])=>escapeHtml(p)+' ('+n+')').join(' · ')+'</p></div>'+table,[['Jugar otra vez',()=>{$('game').classList.add('hidden');$('setup').classList.remove('hidden')}],['Volver al inicio',()=>location.reload(),'secondary']])
+let table='<div class="clue-box reveal-table" style="overflow-x:auto"><h3>Puntos de esta partida y estadísticas</h3><table style="width:100%;border-collapse:collapse;text-align:center;font-size:13px"><thead><tr><th>Participante</th><th>Ganó</th><th>Total</th><th>Partidas</th><th>Victorias</th><th>Veces como impostor</th></tr></thead><tbody>'+rows+'</tbody></table><p class="note">+3 por ganar como equipo o sobrevivir como impostora. +1 por votar correctamente. Las estadísticas se sincronizan con tu cuenta.</p></div>';
+show('RESULTADO','Se revelan los secretos','<div class="role-card reveal-card"><div class="big-icon">👑</div><h2>'+win+'</h2>'+detail+'<p>La palabra era:</p><div class="role-word">'+escapeHtml(secret)+'</div><p>Persona(s) impostora(s): <strong>'+impostors.map(escapeHtml).join(', ')+'</strong></p><p>Votación final: '+Object.entries(tally).map(([p,n])=>escapeHtml(p)+' ('+n+')').join(' · ')+'</p></div>'+table,[['Jugar otra vez',()=>{$('game').classList.add('hidden');$('setup').classList.remove('hidden')}],['Volver al inicio',()=>location.reload(),'secondary']])
 }
 
 async function renderProfiles(){
@@ -346,7 +346,7 @@ function renderRoomMembers(){
  const online=new Set();
  if(roomChannel)Object.values(roomChannel.presenceState()).flat().forEach(p=>online.add(p.userId));
  $('roomPlayers').innerHTML=roomMembers.map(m=>'<span class="player-chip">'+(m.avatar_url?'<img src="'+escapeHtml(m.avatar_url)+'" alt="" style="width:22px;height:22px;border-radius:50%;vertical-align:middle;margin-right:6px">':'')+escapeHtml(m.display_name)+(online.has(m.user_id)?' <span style="color:#a7e5b0">● en línea</span>':' <span style="color:#c7b8d6">○ fuera de línea</span>')+'</span>').join('');
- $('lobbyStatus').textContent=roomMembers.length+' participante(s) en la sala · '+online.size+' conectada(s). Mínimo para comenzar: 3 jugadoras.';
+ $('lobbyStatus').textContent=roomMembers.length+' participante(s) en la sala · '+online.size+' en línea. Mínimo para comenzar: 3 participantes.';
  $('count').value=roomMembers.length;
  $('start').disabled=!roomIsHost||roomMembers.length<3;
  $('start').textContent=roomIsHost?'Comenzar partida ✦':'Solo quien creó la sala puede comenzar';

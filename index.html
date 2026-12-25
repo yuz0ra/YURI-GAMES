@@ -225,7 +225,7 @@ function subscribeGameState(){
 async function start(){
  if(!currentUser||!activeRoom||!roomIsHost)return;
  const n=roomMembers.length;
- if(n<3||n>12){alert('Se necesitan entre 3 y 12 jugadoras.');return}
+ if(n<2||n>12){alert('Para esta prueba se necesitan entre 2 y 12 jugadoras.');return}
  const pair=shuffle(words[$('category').value])[0];
  const impostorCount=Math.max(1,Math.min(n-1,Number($('impostors').value)||1));
  $('start').disabled=true;$('start').textContent='Preparando…';
@@ -333,11 +333,11 @@ function renderRoomMembers(){
  const online=new Set();
  if(roomChannel)Object.values(roomChannel.presenceState()).flat().forEach(p=>online.add(p.userId));
  $('roomPlayers').innerHTML=roomMembers.map(m=>'<span class="player-chip">'+(m.avatar_url?'<img src="'+escapeHtml(m.avatar_url)+'" alt="" style="width:22px;height:22px;border-radius:50%;vertical-align:middle;margin-right:6px">':'')+escapeHtml(m.display_name)+(online.has(m.user_id)?' <span style="color:#a7e5b0">● en línea</span>':' <span style="color:#c7b8d6">○ fuera de línea</span>')+'</span>').join('');
- $('lobbyStatus').textContent=roomMembers.length+' participante(s) en la sala · '+online.size+' conectada(s). Se necesitan al menos 3 para jugar.';
+ $('lobbyStatus').textContent=roomMembers.length+' participante(s) en la sala · '+online.size+' conectada(s). Mínimo temporal de prueba: 2 jugadoras.';
  $('count').value=roomMembers.length;
- $('start').disabled=!roomIsHost||roomMembers.length<3;
+ $('start').disabled=!roomIsHost||roomMembers.length<2;
  $('start').textContent=roomIsHost?'Comenzar partida ✦':'Solo la anfitriona puede comenzar';
- $('setupNotice').textContent=roomIsHost?'Sos la anfitriona. Cuando haya al menos 3 participantes, podés comenzar.':'Estás en la sala. La anfitriona configura y comienza la partida.';
+ $('setupNotice').textContent=roomIsHost?'Sos la anfitriona. Para esta prueba, podés comenzar con 2 participantes.':'Estás en la sala. La anfitriona configura y comienza la partida.';
  $('setup').classList.toggle('hidden',!roomIsHost);
 }
 async function refreshRoomMembers(){

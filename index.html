@@ -67,7 +67,7 @@ footer{text-align:center;color:#927fa8;font-size:11px;letter-spacing:2px;margin-
 <section id="setup" class="panel hidden"><h2>✧ Preparar partida</h2><div class="grid">
 <div class="field"><label for="count">Participantes en la sala</label><input id="count" type="number" min="3" max="12" value="1" disabled></div>
 <div class="field"><label for="impostors">Cantidad de personas impostoras</label><select id="impostors"><option>1</option><option>2</option><option>3</option></select></div>
-<div class="field"><label for="category">Categoría</label><select id="category"><option value="MANGA">MANGA</option></select></div>
+<div class="field"><label for="category">Categoría</label><select id="category"><option value="MANGA">MANGA</option><option value="PERSONAJE">PERSONAJE</option></select></div>
 <div class="field"><label for="difficulty">Dificultad de la pista secreta</label><select id="difficulty"><option value="Fácil">Fácil</option><option value="Normal" selected>Normal</option><option value="Difícil">Difícil</option></select></div>
 </div><p class="note" id="setupNotice" style="grid-column:1/-1">La lista y la cantidad se toman de las cuentas que entraron a esta sala.</p>
 <div class="actions"><button class="btn primary wide" id="start">Comenzar partida ✦</button><button class="btn secondary wide" id="openRanking" type="button">♛ Ranking y perfiles</button></div><p class="note">La partida se juega desde el dispositivo de cada participante. Los roles, pistas y votos se sincronizan por sala.</p></section>
@@ -206,6 +206,408 @@ if(supabaseClient){
  renderAuth(null);
 }
 const words={
+'PERSONAJE':[
+  [
+    "Yuu Koito",
+    "Bloom Into You"
+  ],
+  [
+    "Touko Nanami",
+    "Bloom Into You"
+  ],
+  [
+    "Sayaka Saeki",
+    "Bloom Into You"
+  ],
+  [
+    "Akari Hyuuga",
+    "Bloom Into You"
+  ],
+  [
+    "Riko Hakozaki",
+    "Bloom Into You"
+  ],
+  [
+    "Miyako Kodama",
+    "Bloom Into You"
+  ],
+  [
+    "Rei Koito",
+    "Bloom Into You"
+  ],
+  [
+    "Chie Yuzuki",
+    "Bloom Into You"
+  ],
+  [
+    "Yuzu Aihara",
+    "Citrus"
+  ],
+  [
+    "Mei Aihara",
+    "Citrus"
+  ],
+  [
+    "Harumi Taniguchi",
+    "Citrus"
+  ],
+  [
+    "Himeko Momokino",
+    "Citrus"
+  ],
+  [
+    "Matsuri Mizusawa",
+    "Citrus"
+  ],
+  [
+    "Sara Tachibana",
+    "Citrus"
+  ],
+  [
+    "Nina Tachibana",
+    "Citrus"
+  ],
+  [
+    "Nene Nomura",
+    "Citrus"
+  ],
+  [
+    "Sakura Adachi",
+    "Adachi and Shimamura"
+  ],
+  [
+    "Hougetsu Shimamura",
+    "Adachi and Shimamura"
+  ],
+  [
+    "Akira Hino",
+    "Adachi and Shimamura"
+  ],
+  [
+    "Taeko Nagafuji",
+    "Adachi and Shimamura"
+  ],
+  [
+    "Yashiro Chikama",
+    "Adachi and Shimamura"
+  ],
+  [
+    "Tarumi",
+    "Adachi and Shimamura"
+  ],
+  [
+    "Akari Akaza",
+    "Yuru Yuri"
+  ],
+  [
+    "Kyouko Toshinou",
+    "Yuru Yuri"
+  ],
+  [
+    "Yui Funami",
+    "Yuru Yuri"
+  ],
+  [
+    "Chinatsu Yoshikawa",
+    "Yuru Yuri"
+  ],
+  [
+    "Ayano Sugiura",
+    "Yuru Yuri"
+  ],
+  [
+    "Chitose Ikeda",
+    "Yuru Yuri"
+  ],
+  [
+    "Sakurako Oomuro",
+    "Yuru Yuri"
+  ],
+  [
+    "Himawari Furutani",
+    "Yuru Yuri"
+  ],
+  [
+    "Rise Matsumoto",
+    "Yuru Yuri"
+  ],
+  [
+    "Nana Nishigaki",
+    "Yuru Yuri"
+  ],
+  [
+    "Himari Kino",
+    "Whisper Me a Love Song"
+  ],
+  [
+    "Yori Asanagi",
+    "Whisper Me a Love Song"
+  ],
+  [
+    "Aki Mizuguchi",
+    "Whisper Me a Love Song"
+  ],
+  [
+    "Shiho Izumi",
+    "Whisper Me a Love Song"
+  ],
+  [
+    "Mari Tsutsui",
+    "Whisper Me a Love Song"
+  ],
+  [
+    "Kaori Tachibana",
+    "Whisper Me a Love Song"
+  ],
+  [
+    "Miki Mizuguchi",
+    "Whisper Me a Love Song"
+  ],
+  [
+    "Momoka Satomiya",
+    "Whisper Me a Love Song"
+  ],
+  [
+    "Hajime Amasawa",
+    "Whisper Me a Love Song"
+  ],
+  [
+    "Kyou Amasawa",
+    "Whisper Me a Love Song"
+  ],
+  [
+    "Haruka Takayama",
+    "Sakura Trick"
+  ],
+  [
+    "Yuu Sonoda",
+    "Sakura Trick"
+  ],
+  [
+    "Kotone Noda",
+    "Sakura Trick"
+  ],
+  [
+    "Shizuku Minami",
+    "Sakura Trick"
+  ],
+  [
+    "Kaede Ikeno",
+    "Sakura Trick"
+  ],
+  [
+    "Yuzu Iizuka",
+    "Sakura Trick"
+  ],
+  [
+    "Mitsuki Sonoda",
+    "Sakura Trick"
+  ],
+  [
+    "Sumi Otokawa",
+    "Sakura Trick"
+  ],
+  [
+    "Nagisa Aoi",
+    "Strawberry Panic!"
+  ],
+  [
+    "Shizuma Hanazono",
+    "Strawberry Panic!"
+  ],
+  [
+    "Chiyo Tsukidate",
+    "Strawberry Panic!"
+  ],
+  [
+    "Tamao Suzumi",
+    "Strawberry Panic!"
+  ],
+  [
+    "Hikari Konohana",
+    "Strawberry Panic!"
+  ],
+  [
+    "Amane Ootori",
+    "Strawberry Panic!"
+  ],
+  [
+    "Tsubomi Okuwaka",
+    "Strawberry Panic!"
+  ],
+  [
+    "Yaya Nanto",
+    "Strawberry Panic!"
+  ],
+  [
+    "Kizuna Hyuuga",
+    "Strawberry Panic!"
+  ],
+  [
+    "Chikaru Minamoto",
+    "Strawberry Panic!"
+  ],
+  [
+    "Kagome Byakudan",
+    "Strawberry Panic!"
+  ],
+  [
+    "Fumi Manjoume",
+    "Aoi Hana"
+  ],
+  [
+    "Akira Okudaira",
+    "Aoi Hana"
+  ],
+  [
+    "Yasuko Sugimoto",
+    "Aoi Hana"
+  ],
+  [
+    "Kyouko Ikumi",
+    "Aoi Hana"
+  ],
+  [
+    "Miwa Motegi",
+    "Aoi Hana"
+  ],
+  [
+    "Misako Yasuda",
+    "Aoi Hana"
+  ],
+  [
+    "Hime Shiraki",
+    "Yuri Is My Job!"
+  ],
+  [
+    "Mitsuki Yano",
+    "Yuri Is My Job!"
+  ],
+  [
+    "Kanoko Mamiya",
+    "Yuri Is My Job!"
+  ],
+  [
+    "Sumika Chibana",
+    "Yuri Is My Job!"
+  ],
+  [
+    "Mai Koshiba",
+    "Yuri Is My Job!"
+  ],
+  [
+    "Nene Nishidera",
+    "Yuri Is My Job!"
+  ],
+  [
+    "Youko Gotou",
+    "Yuri Is My Job!"
+  ],
+  [
+    "Haruko Shinooka",
+    "Yuri Is My Job!"
+  ],
+  [
+    "Yui Kase",
+    "Kase-san"
+  ],
+  [
+    "Tomoka Yamada",
+    "Kase-san"
+  ],
+  [
+    "Mikawacchi",
+    "Kase-san"
+  ],
+  [
+    "Mari Kumakura",
+    "Girl Friends"
+  ],
+  [
+    "Akiko Oohashi",
+    "Girl Friends"
+  ],
+  [
+    "Sugi",
+    "Girl Friends"
+  ],
+  [
+    "Ayaka Shiramine",
+    "A Kiss and White Lily for Her"
+  ],
+  [
+    "Yurine Kurosawa",
+    "A Kiss and White Lily for Her"
+  ],
+  [
+    "Mizuki",
+    "A Kiss and White Lily for Her"
+  ],
+  [
+    "Riko",
+    "A Kiss and White Lily for Her"
+  ],
+  [
+    "Anisphia Wynn Palettia",
+    "The Magical Revolution"
+  ],
+  [
+    "Euphyllia Magenta",
+    "The Magical Revolution"
+  ],
+  [
+    "Ilia Coral",
+    "The Magical Revolution"
+  ],
+  [
+    "Lainie Cyan",
+    "The Magical Revolution"
+  ],
+  [
+    "Tilty Claret",
+    "The Magical Revolution"
+  ],
+  [
+    "Menou",
+    "The Executioner and Her Way of Life"
+  ],
+  [
+    "Akari Tokitō",
+    "The Executioner and Her Way of Life"
+  ],
+  [
+    "Momo",
+    "The Executioner and Her Way of Life"
+  ],
+  [
+    "Ashuna Grisarika",
+    "The Executioner and Her Way of Life"
+  ],
+  [
+    "Rae Taylor",
+    "I'm in Love with the Villainess"
+  ],
+  [
+    "Claire François",
+    "I'm in Love with the Villainess"
+  ],
+  [
+    "Misha Jur",
+    "I'm in Love with the Villainess"
+  ],
+  [
+    "Yu Bauer",
+    "I'm in Love with the Villainess"
+  ],
+  [
+    "Nanoha",
+    "Hana ni Arashi"
+  ],
+  [
+    "Chidori",
+    "Hana ni Arashi"
+  ]
+],
 'MANGA':[
   [
     "Bloom Into You",

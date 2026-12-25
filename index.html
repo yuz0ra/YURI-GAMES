@@ -67,7 +67,7 @@ footer{text-align:center;color:#927fa8;font-size:11px;letter-spacing:2px;margin-
 <script>
 const SUPABASE_URL="https://wzedztbcjbonjetgpgjl.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_VkT7WXTOM96s48GDD1h26Q_mEaSrjl";
-const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
+const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{flowType:"pkce",detectSessionInUrl:false,persistSession:true,autoRefreshToken:true}});
 const authControls=document.getElementById("authControls");
 // El acceso permanece visible mientras se comprueba la sesión.
 let currentUser=null, cloudStats=null, cloudReady=false;
@@ -139,7 +139,24 @@ function renderAuth(user){
 }
 authControls.addEventListener("click",async(event)=>{const button=event.target.closest("#discordLogin");if(!button)return;event.preventDefault();button.disabled=true;button.textContent="Conectando con Discord…";const {error}=await supabaseClient.auth.signInWithOAuth({provider:"discord",options:{redirectTo:"https://yuz0ra.github.io/YURI-GAMES/"}});if(error){console.error("Error al iniciar sesión con Discord:",error);button.disabled=false;button.textContent="✦ Entrar con Discord ✦";alert("No se pudo iniciar sesión con Discord: "+error.message);}});
 supabaseClient.auth.onAuthStateChange((_event,session)=>renderAuth(session?.user||null));
-supabaseClient.auth.getSession().then(({data,error})=>{if(error){renderAuth(null);return;}renderAuth(data.session?.user||null);});
+(async()=>{
+ const callbackUrl=new URL(window.location.href);
+ const authCode=callbackUrl.searchParams.get("code");
+ if(authCode){
+  const {error:exchangeError}=await supabaseClient.auth.exchangeCodeForSession(authCode);
+  if(exchangeError){
+   console.error("No se pudo completar el inicio de sesión:",exchangeError);
+   alert("Discord autorizó el acceso, pero YURI GAMES no pudo completar la sesión: "+exchangeError.message);
+   renderAuth(null);
+   return;
+  }
+  callbackUrl.searchParams.delete("code");
+  window.history.replaceState({},document.title,callbackUrl.pathname+callbackUrl.search+callbackUrl.hash);
+ }
+ const {data,error}=await supabaseClient.auth.getSession();
+ if(error){console.error("No se pudo recuperar la sesión:",error);renderAuth(null);return;}
+ renderAuth(data.session?.user||null);
+})();
 const words={
 'Yuri':[['Confesión','sentimientos'],['Primer beso','romance'],['Novias','compromiso'],['Cita','mariposas'],['Celos','corazón'],['Promesa','futuro']],
 'Personajes':[['Emperatriz','poder'],['Princesa','realeza'],['Villana','ambición'],['Bruja','hechizo'],['Caballera','honor']],

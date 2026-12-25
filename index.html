@@ -223,16 +223,29 @@ function subscribeGameState(){
  .subscribe();
 }
 async function start(){
- if(!currentUser||!activeRoom||!roomIsHost)return;
+ const missing=[];
+ if(!currentUser)missing.push('No se detectó tu sesión de Discord.');
+ if(!activeRoom||!activeRoom.id)missing.push('No se detectó la sala activa.');
+ if(!roomIsHost)missing.push('Esta cuenta no figura como anfitriona.');
+ if(missing.length){alert('No se pudo iniciar la partida:\\n'+missing.join('\\n')+'\\nVolvé a entrar a la sala y probá otra vez.');return}
  const n=roomMembers.length;
  if(n<2||n>12){alert('Para esta prueba se necesitan entre 2 y 12 jugadoras.');return}
  const pair=shuffle(words[$('category').value])[0];
  const impostorCount=Math.max(1,Math.min(n-1,Number($('impostors').value)||1));
- $('start').disabled=true;$('start').textContent='Preparando…';
- const {error}=await supabaseClient.rpc('yuri_start_room',{p_room_id:activeRoom.id,p_secret_word:pair[0],p_hint:pair[1],p_impostor_count:impostorCount});
- if(error){alert('No se pudo comenzar: '+error.message);$('start').disabled=false;$('start').textContent='Comenzar partida ✦';return}
- await supabaseClient.from('yuri_rooms').update({settings:{category:$('category').value,difficulty:$('difficulty').value,player_count:n,impostor_count:impostorCount}}).eq('id',activeRoom.id);
- await syncGameState();
+ const button=$('start');
+ button.disabled=true;button.textContent='Preparando…';
+ try{
+  const {error}=await supabaseClient.rpc('yuri_start_room',{p_room_id:activeRoom.id,p_secret_word:pair[0],p_hint:pair[1],p_impostor_count:impostorCount});
+  if(error)throw error;
+  await supabaseClient.from('yuri_rooms').update({settings:{category:$('category').value,difficulty:$('difficulty').value,player_count:n,impostor_count:impostorCount}}).eq('id',activeRoom.id);
+  await syncGameState();
+ }catch(error){
+  console.error('Error al comenzar la partida:',error);
+  alert('No se pudo comenzar: '+(error?.message||String(error)));
+ }finally{
+  button.disabled=false;
+  button.textContent=roomIsHost?'Comenzar partida ✦':'Solo la anfitriona puede comenzar';
+ }
 }
 async function renderOnlineGame(){
  if(!gameState)return;

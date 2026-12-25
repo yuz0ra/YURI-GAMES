@@ -58,7 +58,7 @@ footer{text-align:center;color:#927fa8;font-size:11px;letter-spacing:2px;margin-
 <div class="field"><label for="impostors">Cantidad de impostoras</label><select id="impostors"><option>1</option><option>2</option><option>3</option></select></div>
 <div class="field"><label for="category">Categoría</label><select id="category"><option value="Yuri">Yuri / GL</option><option value="Personajes">Personajes</option><option value="Anime">Anime</option><option value="Videojuegos">Videojuegos</option><option value="Fantasía">Fantasía</option></select></div>
 <div class="field"><label for="difficulty">Dificultad de la pista secreta</label><select id="difficulty"><option value="Fácil">Fácil</option><option value="Normal" selected>Normal</option><option value="Difícil">Difícil</option></select></div>
-</div><p class="note" style="grid-column:1/-1">La lista y la cantidad se toman de las cuentas que entraron a esta sala.</p>
+</div><p class="note" id="setupNotice" style="grid-column:1/-1">La lista y la cantidad se toman de las cuentas que entraron a esta sala.</p>
 <div class="actions"><button class="btn primary wide" id="start">Comenzar partida ✦</button><button class="btn secondary wide" id="openRanking" type="button">♛ Ranking y perfiles</button></div><p class="note">La partida se juega desde el dispositivo de cada participante. Los roles, pistas y votos se sincronizan por sala.</p></section>
 <section id="profiles" class="panel hidden"><h2>♛ Salón de la fama</h2><p class="note">Ranking y perfiles guardados en este navegador.</p><div id="rankingList" class="ranking-list"></div><div id="profileDetail"></div><div class="actions"><button class="btn secondary" id="closeProfiles">Volver</button></div></section>
 <section id="game" class="panel hidden" aria-live="polite"><div class="status" id="phase"></div><h2 id="heading"></h2><div id="content"></div><div class="actions" id="gameActions"></div></section>
@@ -178,7 +178,8 @@ const words={
 'Videojuegos':[['Visual novel','decisiones'],['RPG','aventura'],['Otome','romance'],['Ruta secreta','elección']],
 'Fantasía':[['Vampira','noche'],['Dragón','fuego'],['Hechizo','magia'],['Reino','castillo']]
 };
-const $=id=>document.getElementById(id);let players=[],secret='',hint='',impostors=[],index=0,votes={},selected=-1,stage='';let clues=[],tieSurvived=false;
+function $(id){return document.getElementById(id)}
+function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}let players=[],secret='',hint='',impostors=[],index=0,votes={},selected=-1,stage='';let clues=[],tieSurvived=false;
 function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
 function show(phase,title,html,buttons){$('phase').textContent=phase;$('heading').textContent=title;$('content').innerHTML=html;$('gameActions').innerHTML='';buttons.forEach(([label,fn,cls='primary'])=>{let b=document.createElement('button');b.className='btn '+cls;b.textContent=label;b.onclick=fn;$('gameActions').append(b)});$('setup').classList.add('hidden');$('game').classList.remove('hidden')}
 let gameState=null,myRole=null,gameSyncChannel=null;
@@ -211,7 +212,7 @@ async function start(){
  await supabaseClient.from('yuri_rooms').update({settings:{category:$('category').value,difficulty:$('difficulty').value,player_count:n,impostor_count:impostorCount}}).eq('id',activeRoom.id);
  await syncGameState();
 }
-function renderOnlineGame(){
+async function renderOnlineGame(){
  if(!gameState)return;
  const names=id=>roomMembers.find(m=>m.user_id===id)?.display_name||'Jugadora';
  const phase=gameState.phase;

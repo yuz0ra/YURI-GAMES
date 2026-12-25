@@ -67,8 +67,16 @@ footer{text-align:center;color:#927fa8;font-size:11px;letter-spacing:2px;margin-
 <script>
 const SUPABASE_URL="https://wzedztbcjbonjetgpgjl.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_VkT7WXTOM96s48GDD1h26Q_mEaSrjl";
-const supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
 const authControls=document.getElementById("authControls");
+let supabaseClient=null;
+let supabaseLoadError=null;
+try{
+ if(!window.supabase||typeof window.supabase.createClient!=="function")throw new Error("No se pudo cargar la biblioteca de conexión.");
+ supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{flowType:"pkce",detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}});
+}catch(error){
+ supabaseLoadError=error;
+ console.error("Error al preparar el inicio de sesión:",error);
+}
 // El acceso permanece visible mientras se comprueba la sesión.
 let currentUser=null, cloudStats=null, cloudReady=false;
 let activeRoom=null, roomChannel=null, roomMembers=[], roomIsHost=false;
@@ -137,9 +145,32 @@ function renderAuth(user){
  $('discordLogout').onclick=async()=>{const {error}=await supabaseClient.auth.signOut();if(error)alert("No se pudo cerrar sesión: "+error.message);};
  if(changed)loadCloudStats(currentUser).then(()=>{if($('profiles').classList.contains('hidden'))return;renderProfiles()}).catch(e=>console.error(e));
 }
-authControls.addEventListener("click",async(event)=>{const button=event.target.closest("#discordLogin");if(!button)return;event.preventDefault();button.disabled=true;button.textContent="Conectando con Discord…";const {error}=await supabaseClient.auth.signInWithOAuth({provider:"discord",options:{redirectTo:"https://yuz0ra.github.io/YURI-GAMES/"}});if(error){console.error("Error al iniciar sesión con Discord:",error);button.disabled=false;button.textContent="✦ Entrar con Discord ✦";alert("No se pudo iniciar sesión con Discord: "+error.message);}});
-supabaseClient.auth.onAuthStateChange((_event,session)=>renderAuth(session?.user||null));
-supabaseClient.auth.getSession().then(({data,error})=>{if(error){console.error("No se pudo recuperar la sesión:",error);renderAuth(null);return;}renderAuth(data.session?.user||null);});
+authControls.addEventListener("click",async(event)=>{
+ const button=event.target.closest("#discordLogin");
+ if(!button)return;
+ event.preventDefault();
+ if(!supabaseClient){
+  alert("No se pudo iniciar sesión porque no cargó el servicio de conexión. Revisá tu conexión a internet e intentá nuevamente. Detalle: "+(supabaseLoadError?.message||"biblioteca no disponible"));
+  return;
+ }
+ button.disabled=true;
+ button.textContent="Conectando con Discord…";
+ try{
+  const {error}=await supabaseClient.auth.signInWithOAuth({provider:"discord",options:{redirectTo:"https://yuz0ra.github.io/YURI-GAMES/"}});
+  if(error)throw error;
+ }catch(error){
+  console.error("Error al iniciar sesión con Discord:",error);
+  button.disabled=false;
+  button.textContent="✦ Entrar con Discord ✦";
+  alert("No se pudo iniciar sesión con Discord: "+(error?.message||"Error desconocido"));
+ }
+});
+if(supabaseClient){
+ supabaseClient.auth.onAuthStateChange((_event,session)=>renderAuth(session?.user||null));
+ supabaseClient.auth.getSession().then(({data,error})=>{if(error){console.error("No se pudo recuperar la sesión:",error);renderAuth(null);return;}renderAuth(data.session?.user||null);}).catch(error=>{console.error("No se pudo comprobar la sesión:",error);renderAuth(null);});
+}else{
+ renderAuth(null);
+}
 const words={
 'Yuri':[['Confesión','sentimientos'],['Primer beso','romance'],['Novias','compromiso'],['Cita','mariposas'],['Celos','corazón'],['Promesa','futuro']],
 'Personajes':[['Emperatriz','poder'],['Princesa','realeza'],['Villana','ambición'],['Bruja','hechizo'],['Caballera','honor']],

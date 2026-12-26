@@ -94,6 +94,15 @@ let activeRoom=null, roomChannel=null, roomMembers=[], roomIsHost=false, chatCha
 const seenChatMessages=new Set();
 const statsKey='yuriImpostorStats';
 const pendingKey=id=>'yuriPendingStats_'+id;
+// Limpieza única de estadísticas locales de pruebas; conserva sesiones y perfiles.
+if(!localStorage.getItem('yuriRankingResetV1')){
+ localStorage.removeItem(statsKey);
+ for(let i=localStorage.length-1;i>=0;i--){
+  const key=localStorage.key(i);
+  if(key&&key.startsWith('yuriPendingStats_'))localStorage.removeItem(key);
+ }
+ localStorage.setItem('yuriRankingResetV1','1');
+}
 function localStats(){try{return JSON.parse(localStorage.getItem(statsKey)||'{}')}catch(e){return {}}}
 function storeLocalStats(s){try{localStorage.setItem(statsKey,JSON.stringify(s))}catch(e){}}
 function toLocalStats(rows){const out={};(rows||[]).forEach(r=>out[r.player_name]={points:r.points,games:r.games_played,wins:r.wins,losses:r.losses,impostor:r.impostor_count,correctVotes:r.correct_votes});return out}

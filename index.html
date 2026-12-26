@@ -67,7 +67,7 @@ footer{text-align:center;color:#927fa8;font-size:11px;letter-spacing:2px;margin-
 <section id="setup" class="panel hidden"><h2>✧ Preparar partida</h2><div class="grid">
 <div class="field"><label for="count">Participantes en la sala</label><input id="count" type="number" min="3" max="12" value="1" disabled></div>
 <div class="field"><label for="impostors">Cantidad de personas impostoras</label><select id="impostors"><option>1</option><option>2</option><option>3</option></select></div>
-<div class="field"><label for="category">Categoría</label><select id="category"><option value="MANGA">MANGA</option><option value="PERSONAJE">PERSONAJE</option><option value="PAREJA YURI">PAREJA YURI</option></select></div>
+<div class="field"><label for="category">Categoría</label><select id="category"><option value="MANGA">MANGA</option><option value="PERSONAJE">PERSONAJE</option><option value="PAREJA YURI">PAREJA YURI</option><option value="MANHWA">MANHWA</option></select></div>
 <div class="field"><label for="difficulty">Dificultad de la pista secreta</label><select id="difficulty"><option value="Fácil">Fácil</option><option value="Normal" selected>Normal</option><option value="Difícil">Difícil</option></select></div>
 </div><p class="note" id="setupNotice" style="grid-column:1/-1">La lista y la cantidad se toman de las cuentas que entraron a esta sala.</p>
 <div class="actions"><button class="btn primary wide" id="start">Comenzar partida ✦</button><button class="btn secondary wide" id="openRanking" type="button">♛ Ranking y perfiles</button></div><p class="note">La partida se juega desde el dispositivo de cada participante. Los roles, pistas y votos se sincronizan por sala.</p></section>
@@ -1111,6 +1111,16 @@ const words={
   ["Xu Youyi × Yan Wei","Couple of Mirrors"],
   ["Gu Qingying × Fu Shiyu","Her Moonlight"],
   ["Tong Tong × Luxi Lin","That Time I Was Blackmailed by the Class's Green Tea Bitch"]
+],
+'MANHWA':[
+  ["Her Tale of Shim Chong","GL / Yuri"],
+  ["Sora & Haena!","GL / Yuri"],
+  ["I Love Amy","GL / Yuri"],
+  ["Unnie, I Like You!","GL / Yuri"],
+  ["After the Curtain Call","GL / Yuri"],
+  ["Seasons in Bloom","GL / Yuri"],
+  ["Fluttering Feelings","GL / Yuri"],
+  ["A Joyful Life","GL / Yuri"]
 ]
 };
 function $(id){return document.getElementById(id)}

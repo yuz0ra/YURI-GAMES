@@ -67,7 +67,7 @@ footer{text-align:center;color:#927fa8;font-size:11px;letter-spacing:2px;margin-
 <section id="setup" class="panel hidden"><h2>✧ Preparar partida</h2><div class="grid">
 <div class="field"><label for="count">Participantes en la sala</label><input id="count" type="number" min="3" max="12" value="1" disabled></div>
 <div class="field"><label for="impostors">Cantidad de personas impostoras</label><select id="impostors"><option>1</option><option>2</option><option>3</option></select></div>
-<div class="field"><label for="category">Categoría</label><select id="category"><option value="MANGA">MANGA</option><option value="PERSONAJE">PERSONAJE</option><option value="PAREJA YURI">PAREJA YURI</option><option value="MANHWA">MANHWA</option></select></div>
+<div class="field"><label for="category">Categoría</label><select id="category"><option value="TODAS">TODAS LAS CATEGORÍAS</option><option value="MANGA">MANGA</option><option value="PERSONAJE">PERSONAJE</option><option value="PAREJA YURI">PAREJA YURI</option><option value="MANHWA">MANHWA</option></select></div>
 <div class="field"><label for="difficulty">Dificultad de la pista secreta</label><select id="difficulty"><option value="Fácil">Fácil</option><option value="Normal" selected>Normal</option><option value="Difícil">Difícil</option></select></div>
 </div><p class="note" id="setupNotice" style="grid-column:1/-1">La lista y la cantidad se toman de las cuentas que entraron a esta sala.</p>
 <div class="actions"><button class="btn primary wide" id="start">Comenzar partida ✦</button><button class="btn secondary wide" id="openRanking" type="button">♛ Ranking y perfiles</button></div><p class="note">La partida se juega desde el dispositivo de cada participante. Los roles, pistas y votos se sincronizan por sala.</p></section>
@@ -1174,7 +1174,10 @@ async function start(){
  if(missing.length){alert('No se pudo iniciar la partida:\\n'+missing.join('\\n')+'\\nVolvé a entrar a la sala y probá otra vez.');return}
  const n=roomMembers.length;
  if(n<3||n>12){alert('Se necesitan entre 3 y 12 participantes para comenzar.');return}
- const pair=shuffle(words[$('category').value])[0];
+ const selectedCategory=$('category').value;
+ const categoryPool=selectedCategory==='TODAS'?Object.values(words).flat():words[selectedCategory];
+ if(!categoryPool||!categoryPool.length){alert('Esta categoría todavía no tiene palabras cargadas.');return}
+ const pair=shuffle(categoryPool)[0];
  const impostorCount=Math.max(1,Math.min(n-1,Number($('impostors').value)||1));
  const button=$('start');
  button.disabled=true;button.textContent='Preparando…';
